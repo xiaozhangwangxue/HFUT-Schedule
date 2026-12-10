@@ -49,7 +49,7 @@ enum CampusMailResponse {
     }
 }
 
-/// Read the same input schema as charge-app, rather than assuming that fee 26
+/// Read the same input schema as charge-app, rather than assuming that the laundry fee
 /// calls its phone field telPhone (deployments use different field codes).
 enum HuiXinPhoneFeeForm {
     static func fields(metadata: Data, itemID: Int, phone: String) throws -> [(String, String)] {

@@ -5,7 +5,7 @@ enum ElectricityCampus: String, Codable, CaseIterable, Sendable {
     case hefei, xuancheng
 
     var title: String { self == .hefei ? "合肥校区" : "宣城校区" }
-    var feeItemID: Int { self == .hefei ? 1 : 261 }
+    var feeItemID: Int { self == .hefei ? 408 : 414 }
 }
 
 struct ElectricityDormitory: Codable, Equatable, Sendable {

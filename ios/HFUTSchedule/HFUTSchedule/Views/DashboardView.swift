@@ -371,11 +371,11 @@ struct DashboardView: View {
                 }
             }
             if showsElectric {
-                balanceSnapshot("宿舍电费", value: electricitySummary, icon: "bolt", chargeItemID: appState.campus == .hefei ? 1 : 261) { ElectricityServiceView() }
+                balanceSnapshot("宿舍电费", value: electricitySummary, icon: "bolt", chargeItemID: appState.campus == .hefei ? 408 : 414) { ElectricityServiceView() }
             }
-            balanceSnapshot("洗澡余额", value: bathingBalance.summary, icon: "shower", footnote: bathingBalance.error, chargeItemID: appState.campus == .hefei ? 222 : 223) { BathingServiceView() }
+            balanceSnapshot("洗澡余额", value: bathingBalance.summary, icon: "shower", footnote: bathingBalance.error, chargeItemID: appState.campus == .hefei ? 410 : 445) { BathingServiceView() }
             if appState.campus == .hefei {
-                balanceSnapshot("洗衣余额", value: laundryBalance.summary, icon: "washer", footnote: laundryBalance.error, chargeItemID: 26) { LaundryServiceView() }
+                balanceSnapshot("洗衣余额", value: laundryBalance.summary, icon: "washer", footnote: laundryBalance.error, chargeItemID: 416) { LaundryServiceView() }
             }
             if showsTomorrowCard {
             SourceAnchoredNavigationLink(sourceID: "dashboard-tomorrow") {

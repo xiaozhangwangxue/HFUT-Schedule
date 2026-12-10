@@ -4,7 +4,7 @@ import WebKit
 
 @MainActor final class HuiXinPhoneAutofillTests: XCTestCase {
     private let phone = "13800138000"
-    private let officialURL = URL(string: "http://121.251.19.62/charge-app/?name=pays&id=222#/pays?id=222")!
+    private let officialURL = URL(string: "http://121.251.19.62/charge-app/?name=pays&id=410#/pays?id=410")!
     private let fields = """
     <div class="weui-cell"><label class="weui-label">手机号码</label><input class="weui-input" id="phone" placeholder="请输入"></div>
     <label>充值金额<input id="amount" type="number"></label>
@@ -14,15 +14,15 @@ import WebKit
     """
 
     func testOnlyKnownPhoneFeeOriginsAndNormalizedPhonesAreAccepted() throws {
-        let value = try XCTUnwrap(HuiXinPhoneAutofill(phone: "+86 138 0013 8000", itemID: 222, url: officialURL))
+        let value = try XCTUnwrap(HuiXinPhoneAutofill(phone: "+86 138 0013 8000", itemID: 410, url: officialURL))
         XCTAssertEqual(value.phone, phone)
-        for url in ["https://example.com/charge-app/?id=222", "http://121.251.19.62.example.com/charge-app/?id=222",
-                    "http://121.251.19.62/plat/?id=222", "http://121.251.19.62:8080/charge-app/?id=222",
-                    "http://121.251.19.62/charge-app/?id=26", "http://121.251.19.62/charge-app/?id=222&id=222"] {
-            XCTAssertNil(HuiXinPhoneAutofill(phone: phone, itemID: 222, url: URL(string: url)!))
+        for url in ["https://example.com/charge-app/?id=410", "http://121.251.19.62.example.com/charge-app/?id=410",
+                    "http://121.251.19.62/plat/?id=410", "http://121.251.19.62:8080/charge-app/?id=410",
+                    "http://121.251.19.62/charge-app/?id=416", "http://121.251.19.62/charge-app/?id=410&id=410"] {
+            XCTAssertNil(HuiXinPhoneAutofill(phone: phone, itemID: 410, url: URL(string: url)!))
         }
-        XCTAssertNil(HuiXinPhoneAutofill(phone: "123", itemID: 222, url: officialURL))
-        XCTAssertNil(HuiXinPhoneAutofill(phone: phone, itemID: 1, url: URL(string: "http://121.251.19.62/charge-app/?id=1")!))
+        XCTAssertNil(HuiXinPhoneAutofill(phone: "123", itemID: 410, url: officialURL))
+        XCTAssertNil(HuiXinPhoneAutofill(phone: phone, itemID: 408, url: URL(string: "http://121.251.19.62/charge-app/?id=1")!))
     }
 
     func testOfficialVueStyleFieldUpdatesTheBoundModelWithoutSubmitting() async throws {
@@ -67,25 +67,25 @@ import WebKit
     }
 
     func testForeignHostDifferentFeeAndPaymentRouteNeverReceivePhone() async throws {
-        for url in [URL(string: "https://example.com/charge-app/?id=222")!,
-                    URL(string: "http://121.251.19.62/charge-app/?id=26")!,
-                    URL(string: "http://121.251.19.62/charge-app/?id=222#/confirmPay")!,
-                    URL(string: "http://121.251.19.62/charge-app/?id=222#/pays?id=26")!] {
+        for url in [URL(string: "https://example.com/charge-app/?id=410")!,
+                    URL(string: "http://121.251.19.62/charge-app/?id=416")!,
+                    URL(string: "http://121.251.19.62/charge-app/?id=410#/confirmPay")!,
+                    URL(string: "http://121.251.19.62/charge-app/?id=410#/pays?id=416")!] {
             let page = try await load(fields, policy: policy(), url: url)
             try await waitForValue("phone", "", in: page.web)
         }
     }
 
     func testSinglePhoneBasedAccountLabelSupportsLaundryForm() async throws {
-        let url = URL(string: "http://121.251.19.62/charge-app/?id=26#/pays?id=26")!
+        let url = URL(string: "http://121.251.19.62/charge-app/?id=416#/pays?id=416")!
         let form = "<div class='weui-cell'><label class='weui-label'>洗衣账号</label><input id='account' placeholder='请输入'></div><label>充值金额<input id='amount' type='number'></label>"
-        let page = try await load(form, policy: HuiXinPhoneAutofill(phone: phone, itemID: 26, url: url), url: url)
+        let page = try await load(form, policy: HuiXinPhoneAutofill(phone: phone, itemID: 416, url: url), url: url)
         try await waitForValue("account", phone, in: page.web)
         let amount = try await page.web.evaluateJavaScript("document.getElementById('amount').value") as? String
         XCTAssertEqual(amount, "")
     }
 
-    private func policy() -> HuiXinPhoneAutofill? { HuiXinPhoneAutofill(phone: phone, itemID: 222, url: officialURL) }
+    private func policy() -> HuiXinPhoneAutofill? { HuiXinPhoneAutofill(phone: phone, itemID: 410, url: officialURL) }
     private func waitForValue(_ id: String, _ expected: String, in web: WKWebView) async throws {
         var last: String?
         for _ in 0..<100 {

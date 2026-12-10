@@ -40,14 +40,8 @@ struct CampusCardServiceView: View {
                 Button("使用已配置的一卡通密码登录") { Task { await passwordLogin() } }.disabled(isLoading)
             }
             Section("官方入口") {
-                if let url = CampusServiceClient.shared.savedHuiXinPortalURL() {
-                    AppNavigationLink("余额、账单、充值与卡管理") { PortalWebView(url: url) }
-                } else {
-                    Button("登录后打开完整一卡通", systemImage: "key") { showingLogin = true }
-                }
-                if let url = CampusServiceClient.shared.savedHuiXinPortalURL(path: "plat/pay") {
-                    AppNavigationLink("付款码") { PortalWebView(url: url) }
-                }
+                AppNavigationLink("余额、账单、充值与卡管理") { HuiXinPortalView() }
+                AppNavigationLink("付款码") { HuiXinPortalView(path: "plat/pay") }
             }
         }
         .navigationTitle("一卡通")
@@ -171,10 +165,8 @@ struct ElectricityServiceView: View {
                 }
             }
             Section("官方缴费") {
-                if let url = CampusServiceClient.shared.savedHuiXinChargeURL(itemID: model.campus.feeItemID) {
-                    AppNavigationLink("打开慧新易校电费入口") { PortalWebView(url: url) }
-                } else {
-                    Button("登录后打开缴费入口") { showingLogin = true }
+                AppNavigationLink("打开慧新易校电费入口") {
+                    HuiXinFeeChargeView(itemID: model.campus.feeItemID, title: "电费充值")
                 }
             }
         }
@@ -208,7 +200,7 @@ struct BathingServiceView: View {
     @State private var errorMessage: String?
     @State private var showingLogin = false
 
-    private var itemID: Int { appState.campus == .hefei ? 222 : 223 }
+    private var itemID: Int { appState.campus == .hefei ? 410 : 445 }
 
     var body: some View {
         List {
@@ -246,8 +238,8 @@ struct BathingServiceView: View {
                 ForEach(feeResults.keys.sorted(), id: \.self) { key in
                     LabeledContent(key, value: feeResults[key] ?? "")
                 }
-                if let url = CampusServiceClient.shared.savedHuiXinChargeURL(itemID: itemID) {
-                    AppNavigationLink("打开官方充值入口") { PortalWebView(url: url) }
+                AppNavigationLink("打开官方充值入口") {
+                    HuiXinFeeChargeView(itemID: itemID, title: "洗澡余额充值")
                 }
             }
             if let errorMessage {

@@ -11,6 +11,7 @@ private struct PayCodeLink: Identifiable {
 
 /// 对应 Android 版 huiXin/HuiXin.kt：使用 synjones-auth 直接打开慧新易校平台。
 struct HuiXinPortalView: View {
+    var path = "plat"
     @State private var url: URL?
     @State private var errorMessage: String?
     @State private var isLoading = true
@@ -22,6 +23,7 @@ struct HuiXinPortalView: View {
             if let url {
                 PortalWebView(url: url)
                     .toolbar {
+                        if path != "plat/pay" {
                         ToolbarItem(placement: .topBarTrailing) {
                             Button {
                                 Task { await openPayCode() }
@@ -32,6 +34,7 @@ struct HuiXinPortalView: View {
                                     Label("付款码", systemImage: "barcode")
                                 }
                             }
+                        }
                         }
                     }
             } else if isLoading {
@@ -71,10 +74,6 @@ struct HuiXinPortalView: View {
     private func openPayCode() async {
         isLoadingPayCode = true
         defer { isLoadingPayCode = false }
-        if let saved = CampusServiceClient.shared.savedHuiXinPayCodeURL() {
-            payCodeURL = saved
-            return
-        }
         payCodeURL = try? await CampusServiceClient.shared.huiXinPayCodeURL()
     }
 
@@ -84,7 +83,7 @@ struct HuiXinPortalView: View {
         errorMessage = nil
         do {
             if force { _ = try await CampusServiceClient.shared.refreshHuiXinToken() }
-            url = try await CampusServiceClient.shared.huiXinPortalURL(path: "plat")
+            url = try await CampusServiceClient.shared.huiXinPortalURL(path: path)
         } catch {
             errorMessage = error.localizedDescription
             url = nil
@@ -187,6 +186,7 @@ struct CampusMailPageView: View {
 
 /// 对应 Android 版 community/workRest/WorkAndRest.kt：学期 + 作息时间 + 线下课程，右上角跳转校历。
 struct WorkRestView: View {
+    @State private var routine: AcademicWorkRest?
     @State private var overview: CommunityTermOverview?
     @State private var errorMessage: String?
     @State private var isLoading = true
@@ -196,16 +196,13 @@ struct WorkRestView: View {
         List {
             if let overview {
                 termSection(overview)
-                periodSection(overview)
-                if !overview.offlineCourses.isEmpty {
-                    offlineSection(overview)
-                }
+
             } else if isLoading {
                 HStack {
                     ProgressView()
                     Text("正在读取学期与作息…").foregroundStyle(.secondary)
                 }
-            } else {
+            } else if routine == nil {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(errorMessage ?? "作息数据读取失败。")
                         .font(.footnote)
@@ -213,6 +210,14 @@ struct WorkRestView: View {
                     Button("重新读取") { Task { await load() } }
                 }
             }
+            if let routine {
+                Section(routine.title.isEmpty ? "教务作息" : routine.title) {
+                    ForEach(Array(routine.courseUnitList.enumerated()), id: \.offset) { _, period in
+                        LabeledContent(period.nameZh, value: "\(period.startTimeText) ~ \(period.endTimeText)")
+                    }
+                }
+            }
+            if let errorMessage, routine != nil { Text("当前显示已缓存作息；刷新失败：" + errorMessage).font(.footnote).foregroundStyle(.secondary) }
         }
         .navigationTitle("作息")
         .toolbar {
@@ -254,60 +259,6 @@ struct WorkRestView: View {
         }
     }
 
-    @ViewBuilder
-    private func periodSection(_ overview: CommunityTermOverview) -> some View {
-        Section("作息") {
-            if overview.startTimes.count == overview.endTimes.count, !overview.startTimes.isEmpty {
-                ForEach(Array(stride(from: 0, to: overview.startTimes.count, by: 2)), id: \.self) { index in
-                    HStack {
-                        periodRow(index: index, overview: overview)
-                        if index + 1 < overview.startTimes.count {
-                            Divider()
-                            periodRow(index: index + 1, overview: overview)
-                        }
-                    }
-                }
-            } else if !overview.startTimes.isEmpty {
-                LabeledContent("上课时间", value: overview.startTimes.joined(separator: "  "))
-                LabeledContent("下课时间", value: overview.endTimes.joined(separator: "  "))
-            } else {
-                Text("校方暂未返回作息时间。").font(.footnote).foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func periodRow(index: Int, overview: CommunityTermOverview) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text("第\(index + 1)节").font(.caption).foregroundStyle(.secondary)
-            Text("\(overview.startTimes[index]) ~ \(overview.endTimes[index])")
-                .font(.subheadline.weight(.medium))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder
-    private func offlineSection(_ overview: CommunityTermOverview) -> some View {
-        Section("线下课程（智慧社区数据源）") {
-            ForEach(Array(overview.offlineCourses.enumerated()), id: \.element.id) { index, course in
-                Button {
-                    UIPasteboard.general.string = course.id
-                } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("\(index + 1). \(course.name)")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.primary)
-                        Text(course.className)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Text("学分 \(course.credit.formatted()) | \(course.id)\(course.type.map { " | \($0)" } ?? "")")
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                    }
-                }
-            }
-        }
-    }
-
     private func progressValue(_ overview: CommunityTermOverview) -> Double {
         guard let start = Self.dateFormatter.date(from: overview.startDate),
               let end = Self.dateFormatter.date(from: overview.endDate),
@@ -338,15 +289,20 @@ struct WorkRestView: View {
 
     @MainActor
     private func load() async {
-        isLoading = overview == nil
+        if routine == nil { routine = AcademicWorkRest.cached(semesterID: AcademicPortal.currentSemesterID) }
+        isLoading = overview == nil && routine == nil
         errorMessage = nil
         await CampusCloudConfigStore.shared.refreshIfNeeded()
         calendarURL = CampusCloudConfigStore.shared.calendarURL
         do {
-            overview = try await CampusExtraAPIClient.shared.fetchTermOverview()
+            let mode = AcademicConnectionMode(rawValue: UserDefaults.standard.string(forKey: "academicConnectionMode") ?? "") ?? .direct
+            routine = try await AcademicClient(mode: mode, cookies: CampusSessionStore.shared.allCookies)
+                .fetchWorkRest(semesterID: AcademicPortal.currentSemesterID)
         } catch {
             errorMessage = error.localizedDescription
         }
+        // Community contributes term dates only. Its obsolete bell times are not used.
+        overview = try? await CampusExtraAPIClient.shared.fetchTermOverview()
         isLoading = false
     }
 }

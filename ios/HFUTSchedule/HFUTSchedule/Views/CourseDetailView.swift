@@ -147,6 +147,12 @@ struct CourseDetailView: View {
                 actionRow("教室状态查询", subtitle: course.location.nonEmpty, icon: "door.left.hand.open")
             }
             Divider().padding(.leading, 54)
+            SourceAnchoredNavigationLink(sourceID: "course-\(course.id.uuidString)-floor") {
+                CampusFloorGuideView(initialRoom: course.location)
+            } label: {
+                actionRow("楼层导向", subtitle: course.location.nonEmpty, icon: "building.2")
+            }
+            Divider().padding(.leading, 54)
             SourceAnchoredNavigationLink(sourceID: "course-\(course.id.uuidString)-fail-rate") {
                 OfficialFailRateView(
                     courseName: course.name,

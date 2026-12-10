@@ -584,7 +584,8 @@ private struct CampusMapView: View {
     }
 }
 
-private struct CampusFloorGuideView: View {
+struct CampusFloorGuideView: View {
+    var initialRoom = ""
     struct Building: Decodable, Identifiable {
         struct Summary: Decodable { let nameZh: String; let id: Int }
         struct Floor: Decodable, Identifiable {
@@ -606,7 +607,7 @@ private struct CampusFloorGuideView: View {
                 Section(building.building.nameZh) {
                     ForEach(building.detail.sorted { $0.floor < $1.floor }) { floor in
                         AppNavigationLink("\(floor.floor)F") {
-                            BuildingFloorMapView(resource: floor.imageURL)
+                            BuildingFloorMapView(resource: floor.imageURL, initialRoom: initialRoom)
                                 .navigationTitle("\(building.building.nameZh) \(floor.floor)F")
                         }
                     }

@@ -4,7 +4,7 @@ import WebKit
 /// Phone-based HuiXin fee forms. Never inject a phone into unrelated pages,
 /// account selection for electricity, or an embedded third-party frame.
 struct HuiXinPhoneAutofill: Equatable {
-    static let feeItemIDs: Set<Int> = [26, 222, 223]
+    static let feeItemIDs: Set<Int> = [416, 410, 445]
     static let scriptMarker = "/* HFUT HuiXin phone autofill */"
     let phone: String
     let itemID: Int

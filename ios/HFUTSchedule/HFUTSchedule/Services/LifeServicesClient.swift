@@ -158,7 +158,8 @@ extension CampusServiceClient {
         if !keyword.isEmpty { components.queryItems?.append(URLQueryItem(name: "info", value: keyword)) }
         let data = try await huiXinAuthorizedData(path: "berserker-search/search/personal/turnover\(components.string ?? "")")
         struct Envelope: Decodable { let data: CampusCardBillPage }
-        return try JSONDecoder().decode(Envelope.self, from: data).data
+        let page = try JSONDecoder().decode(Envelope.self, from: data).data
+        return CampusCardBillPage(records: page.records.sorted { $0.jndatetimeStr > $1.jndatetimeStr }, total: page.total, size: page.size)
     }
     func fetchAllCampusCardBills() async throws -> [CampusCardBill] {
         try await CampusCardPagination.all { page, size in

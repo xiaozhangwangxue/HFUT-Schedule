@@ -184,6 +184,11 @@ struct AcademicClient {
             throw AcademicClientError.invalidData("课表索引解析失败：\(Self.decodingDescription(error))")
         }
 
+        // The timetable remains usable if the independent layout endpoint is down.
+        if let layoutID = term.timeTableLayoutId, let layout = try? await fetchWorkRest(layoutID: layoutID) {
+            layout.cache(semesterID: semesterID)
+        }
+
         let body = try JSONSerialization.data(withJSONObject: [
             "lessonIds": term.lessonIds,
             "studentId": context.studentID,

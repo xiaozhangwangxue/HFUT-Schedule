@@ -82,6 +82,7 @@ struct AppearanceSettingsView: View {
     @AppStorage(AppSettingsKey.bottomBarStyle) private var bottomStyle = "system"
     @AppStorage(AppSettingsKey.bottomBarInset) private var bottomInset = 8.0
     @AppStorage(AppSettingsKey.mergeConflictingSquares) private var mergeConflicts = false
+    @AppStorage(AppSettingsKey.timetableAppearance) private var timetableAppearance = AppAppearance.auto.rawValue
     @AppStorage(AppSettingsKey.backgroundBlur) private var backgroundBlur = 0.35
     @AppStorage(AppSettingsKey.showAllTabLabels) private var showAllTabLabels = true
     @State private var backgroundItem: PhotosPickerItem?
@@ -194,6 +195,9 @@ struct AppearanceSettingsView: View {
                     }
                 }
                 if TimetableBackgroundStore.hasBackground {
+                    Picker("课表深浅色", selection: $timetableAppearance) {
+                        ForEach(AppAppearance.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
                     HStack {
                         SettingsIcon(systemName: "drop.fill", tint: .pink)
                         Text("前景模糊").font(.subheadline.weight(.medium))
@@ -924,10 +928,12 @@ enum TimetableBackgroundStore {
     static func save(_ data: Data) {
         guard let fileURL else { return }
         try? data.write(to: fileURL, options: .atomic)
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "timetableBackgroundRevision")
     }
 
     static func clear() {
         guard let fileURL else { return }
         try? FileManager.default.removeItem(at: fileURL)
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "timetableBackgroundRevision")
     }
 }

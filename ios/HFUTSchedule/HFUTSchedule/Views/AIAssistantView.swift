@@ -4,6 +4,7 @@ struct AIAssistantView: View {
     var page: DeepSeekWebPageContext?
     var initialQuestion: String? = nil
     @AppStorage("aiDeepSeekModel") private var modelName = DeepSeekModel.flash.rawValue
+    @State private var confirmsClear = false
     @State private var input = ""
     @State private var messages: [DeepSeekMessage] = []
     @State private var hasAPIKey = false
@@ -95,11 +96,13 @@ struct AIAssistantView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("清空对话", systemImage: "trash") {
-                    messages = []
-                    errorMessage = nil
+                    confirmsClear = true
                 }
                 .disabled(isSending || messages.isEmpty)
             }
+        }
+        .confirmationDialog("清空当前对话？", isPresented: $confirmsClear, titleVisibility: .visible) {
+            Button("清空对话", role: .destructive) { messages = []; errorMessage = nil }
         }
         .onAppear {
             hasAPIKey = !(AppSecretStore.read(AppSecretStore.Account.aiAPIKey) ?? "").isEmpty

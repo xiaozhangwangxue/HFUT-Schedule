@@ -264,7 +264,7 @@ enum CASPreparationProbe {
         if ProcessInfo.processInfo.arguments.contains("--ui-preview-charge") {
             state.selectedTab = .home
             let route = PlatformNavigationCoordinator.shared.register(id: UUID(), title: "洗衣余额充值") {
-                HuiXinFeeChargeView(itemID: 26, title: "洗衣余额充值")
+                HuiXinFeeChargeView(itemID: 416, title: "洗衣余额充值")
             }
             PlatformNavigationCoordinator.shared.setPath([route], scope: "home")
         } else if ProcessInfo.processInfo.arguments.contains("--ui-preview-results") {

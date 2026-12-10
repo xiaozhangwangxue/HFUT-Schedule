@@ -68,6 +68,7 @@
 		575204EA7EB35D06DAB77EBC /* PublicCampusEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33B9B435E0EA2E4E3CC0D51 /* PublicCampusEvent.swift */; };
 		5A27648FC106C74B2D07EB19 /* ScheduleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81DE3CA7F635A188347E7D73 /* ScheduleStore.swift */; };
 		5A42B18CD6B924ABD9D86D8F /* CampusBusUpgradeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE86545E4EB917CF7990F6C0 /* CampusBusUpgradeTests.swift */; };
+		5B6F5D297409D577A6E311B0 /* HuiXinAuthentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = E40F37CA165511BB8EA1EFD6 /* HuiXinAuthentication.swift */; };
 		5B80267BD16244C636A025D6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 56C449DEFB153FC3EAAB8391 /* Assets.xcassets */; };
 		5BEA5EC2F9EED5EB6A56B68D /* PlatformWidgetsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D58649732EC3734C4F850EF /* PlatformWidgetsSettingsView.swift */; };
 		5C29A079258C5BE9747A8CC5 /* PlatformIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2DC83F7F17A2FFA1729853A /* PlatformIntegrationTests.swift */; };
@@ -83,6 +84,7 @@
 		6C9C07D52317E3DAD3009C27 /* WebVPNView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 852B93A820EE83967D3F78A4 /* WebVPNView.swift */; };
 		6CAB5524FC9B24B4B25626C8 /* PlatformDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06ABD587E4C2B64748D51D70 /* PlatformDestination.swift */; };
 		6CB2A425408E11CDA6ADA8B3 /* HolidayCalendarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21BF4FE41A5B73B381CF7B16 /* HolidayCalendarStore.swift */; };
+		6F7117A755E20F39D86C66F2 /* Upstream422Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BC39E10B83DF095239E1AFA /* Upstream422Tests.swift */; };
 		6F87426BDF5FF41AAC0650F9 /* WidgetPublicationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65806893C54265E3298C1977 /* WidgetPublicationTests.swift */; };
 		70A61367AA4AEA97CD2F1526 /* CASCaptchaRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F3CF07BD52457C1D2996BFA /* CASCaptchaRecognizer.swift */; };
 		71C22B5FC6BEDB66CA2824B7 /* FocusScheduleWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ACE946113420192DAF75C08 /* FocusScheduleWidget.swift */; };
@@ -147,6 +149,7 @@
 		B3A06963BAFA0969F8E71BCD /* CoreParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2F96774C903D8D9738C0889 /* CoreParityTests.swift */; };
 		B4DC7946390ECFE3EF3E1E39 /* ElectricityQueryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66C038CB1BAE43045359FE9E /* ElectricityQueryModel.swift */; };
 		B63E8EC391C2932925917055 /* AcademicParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A97F425CFCE4DE96AD414B3 /* AcademicParityTests.swift */; };
+		BA930BA08FEBAB1CE0F00041 /* AcademicWorkRest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E422C1C18B84BAAA59B25CB /* AcademicWorkRest.swift */; };
 		BBD02386CD14BE7F82D60910 /* HefeiMeterPairing.swift in Sources */ = {isa = PBXBuildFile; fileRef = C99464601541FD9680E80C9C /* HefeiMeterPairing.swift */; };
 		BC4F8F01239538B78EBFA361 /* CampusDirectoryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB9E213F401D39981CBE6398 /* CampusDirectoryViews.swift */; };
 		C02D0206D982F10FCF183693 /* LifeServicesClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D970EDDCC53828BA5406C27 /* LifeServicesClient.swift */; };
@@ -202,6 +205,7 @@
 		F81CF7419213266053D1C663 /* CaptchaModelManagementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09329FC87D69DCEBA1354204 /* CaptchaModelManagementTests.swift */; };
 		F9AA6FC3AC9CFD5914442682 /* ScheduleSourcesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EFC239480130FF9208B29CF /* ScheduleSourcesView.swift */; };
 		FBB0E3277BBC821E2C8007B8 /* PlatformScheduleOccurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 067D093F7B63D7CF7D5643E3 /* PlatformScheduleOccurrence.swift */; };
+		FC857C3133671062D9EE27E6 /* DisplayImageDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B639268E4BC276989700662 /* DisplayImageDecoder.swift */; };
 		FDCE6E6B11A4B5AF24E9AA38 /* ExtendedTermReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6815E822FC1D05320CF332BA /* ExtendedTermReportView.swift */; };
 		FF198792E171866C383776FF /* CaptchaFixtures in Resources */ = {isa = PBXBuildFile; fileRef = E7F1E15A7DBFD594E3FE8C62 /* CaptchaFixtures */; };
 		FF98820D9D66CA0D2E5864CD /* AcademicRecordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05BC4332D571BE061D11515E /* AcademicRecordsView.swift */; };
@@ -252,6 +256,7 @@
 		09F0B6C4C3B5168CBFC8F4E3 /* ThirdPartyShortcutsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThirdPartyShortcutsView.swift; sourceTree = "<group>"; };
 		0AD01FB33DB79C3C9A1E4DBA /* PlatformLaunchpadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformLaunchpadView.swift; sourceTree = "<group>"; };
 		0BED3422F35DFC30351AC75D /* NovemberUpgradeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NovemberUpgradeTests.swift; sourceTree = "<group>"; };
+		0E422C1C18B84BAAA59B25CB /* AcademicWorkRest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AcademicWorkRest.swift; sourceTree = "<group>"; };
 		0EA2D3757CE83E7ABC27EA37 /* ScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerView.swift; sourceTree = "<group>"; };
 		0FCE105356C69657CB103581 /* WidgetRefreshCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetRefreshCoordinatorTests.swift; sourceTree = "<group>"; };
 		12C4FB87CBDD7C5EB11B095E /* UpcomingExamDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpcomingExamDetailView.swift; sourceTree = "<group>"; };
@@ -261,6 +266,7 @@
 		1B63DB1CCC021AB0C5537CEA /* CourseNotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseNotificationManager.swift; sourceTree = "<group>"; };
 		1B76EDDB25B66726ADAC9524 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		1BA76AAC404659EACC77C157 /* HFUTScheduleWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HFUTScheduleWidget.entitlements; sourceTree = "<group>"; };
+		1BC39E10B83DF095239E1AFA /* Upstream422Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Upstream422Tests.swift; sourceTree = "<group>"; };
 		1BE753B35B7C78FB422F52B7 /* AppShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShortcuts.swift; sourceTree = "<group>"; };
 		1D58649732EC3734C4F850EF /* PlatformWidgetsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformWidgetsSettingsView.swift; sourceTree = "<group>"; };
 		21BF4FE41A5B73B381CF7B16 /* HolidayCalendarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolidayCalendarStore.swift; sourceTree = "<group>"; };
@@ -360,6 +366,7 @@
 		869E185D3BDFBB730C6CD065 /* ScannerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerService.swift; sourceTree = "<group>"; };
 		8924215A5FB3B58A7AEE4D14 /* FeatureDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureDetailView.swift; sourceTree = "<group>"; };
 		8A4ED73B785326E0773437EC /* CASLoginLifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CASLoginLifecycleTests.swift; sourceTree = "<group>"; };
+		8B639268E4BC276989700662 /* DisplayImageDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayImageDecoder.swift; sourceTree = "<group>"; };
 		94405FB639FC02A4BBF3E782 /* AcademicSearchViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AcademicSearchViews.swift; sourceTree = "<group>"; };
 		9481110E2D6B64895780A25A /* PlatformNewsSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformNewsSearchView.swift; sourceTree = "<group>"; };
 		964F32923B3F52ABE63FA7DF /* CampusServiceAuthentication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampusServiceAuthentication.swift; sourceTree = "<group>"; };
@@ -411,6 +418,7 @@
 		DEBC2EC60C7E11EAE3A00869 /* SettingsScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreens.swift; sourceTree = "<group>"; };
 		E0BF2A28BB833CA6F2A777B8 /* BackupApplicationData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupApplicationData.swift; sourceTree = "<group>"; };
 		E2D970CEFB3A44F057944DFE /* TodayCampusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayCampusView.swift; sourceTree = "<group>"; };
+		E40F37CA165511BB8EA1EFD6 /* HuiXinAuthentication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HuiXinAuthentication.swift; sourceTree = "<group>"; };
 		E42E706C5A9171E442FC8679 /* UpcomingExamResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpcomingExamResolver.swift; sourceTree = "<group>"; };
 		E4BD0C086724F8A516FF5B4A /* PlatformShortcutsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformShortcutsView.swift; sourceTree = "<group>"; };
 		E4F0E3911F4C88C4F38BEDE4 /* CourseDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseDetailView.swift; sourceTree = "<group>"; };
@@ -507,6 +515,7 @@
 				79C7E7877A6E14B766A401B9 /* PlatformScannerWidgetTests.swift */,
 				225F01188923D7A26A4CB3FD /* PortalBrowserToolsTests.swift */,
 				D6FBA4E3739E7A1A81FBBFD3 /* UpcomingExamTests.swift */,
+				1BC39E10B83DF095239E1AFA /* Upstream422Tests.swift */,
 				6C0C9B92C7436AE3860ED925 /* WebVPNBrowsingSessionTests.swift */,
 				A183A30ED6B1C5126C0A8D4F /* WebVPNConversionModelTests.swift */,
 				74F7197F3FFB1D242C43D548 /* WebVPNURLConverterTests.swift */,
@@ -587,6 +596,7 @@
 				850A144603AEC626B2078445 /* AcademicScheduleModels.swift */,
 				F76CD865A631685E4AD2CA3F /* AcademicSearchAPI.swift */,
 				F75FBE5E0DF9831524029CC4 /* AcademicStudentStore.swift */,
+				0E422C1C18B84BAAA59B25CB /* AcademicWorkRest.swift */,
 				D929E608E6F4952F70F66E3A /* AndroidBackupImporter.swift */,
 				C06249673BD43C4147E69338 /* AppMaintenance.swift */,
 				651A6B1CA3460718AB42B8D0 /* AppSettingsStore.swift */,
@@ -615,10 +625,12 @@
 				1B63DB1CCC021AB0C5537CEA /* CourseNotificationManager.swift */,
 				8657EA2B9AAFDCA9EE45E6B7 /* CustomEventStore.swift */,
 				04404816A50B40BF972B6404 /* DeepSeekClient.swift */,
+				8B639268E4BC276989700662 /* DisplayImageDecoder.swift */,
 				66C038CB1BAE43045359FE9E /* ElectricityQueryModel.swift */,
 				F10A3D890FE813B19A90BB35 /* FocusWidgetPublisher.swift */,
 				C99464601541FD9680E80C9C /* HefeiMeterPairing.swift */,
 				21BF4FE41A5B73B381CF7B16 /* HolidayCalendarStore.swift */,
+				E40F37CA165511BB8EA1EFD6 /* HuiXinAuthentication.swift */,
 				49991EC54BB1D6166CF11676 /* HuiXinPhoneAutofill.swift */,
 				6D970EDDCC53828BA5406C27 /* LifeServicesClient.swift */,
 				6099C2CFD92F26F36EF43E0D /* OfficialCampusAPIClient.swift */,
@@ -744,7 +756,7 @@
 			path = Views;
 			sourceTree = "<group>";
 		};
-		"TEMP_5B426D26-A24F-4DED-AEED-E6663C6B32CF" /* Resources */ = {
+		"TEMP_9F614B81-EECE-4BC8-8F38-8844D73E72F6" /* Resources */ = {
 			isa = PBXGroup;
 			children = (
 			);
@@ -925,6 +937,7 @@
 				1B1DD27A089A9B308669CE51 /* PlatformScannerWidgetTests.swift in Sources */,
 				E0DE5F820C82CC5A6822EF1E /* PortalBrowserToolsTests.swift in Sources */,
 				7824E0D7B4EBF6CE6A24CB8F /* UpcomingExamTests.swift in Sources */,
+				6F7117A755E20F39D86C66F2 /* Upstream422Tests.swift in Sources */,
 				0767F82F6E06E4518178C76B /* WebVPNBrowsingSessionTests.swift in Sources */,
 				A940221DA3F8AC2532FDE123 /* WebVPNConversionModelTests.swift in Sources */,
 				ABF9A2C609781ED62750ACC9 /* WebVPNURLConverterTests.swift in Sources */,
@@ -959,6 +972,7 @@
 				F713BEBE5245477134F169D4 /* AcademicStudentInfo.swift in Sources */,
 				4E0A19E8D4B4E2F51DEA8DF5 /* AcademicStudentInfoView.swift in Sources */,
 				F70064FD85CB348FF50F3DF4 /* AcademicStudentStore.swift in Sources */,
+				BA930BA08FEBAB1CE0F00041 /* AcademicWorkRest.swift in Sources */,
 				C70332F57EE51DA28F742495 /* AdmissionsQueryView.swift in Sources */,
 				64ED4E3BE231DCD949041346 /* AndroidBackupImporter.swift in Sources */,
 				8D764C6F5BFE3BDA95EC93BD /* AppMaintenance.swift in Sources */,
@@ -1011,6 +1025,7 @@
 				1E15A291EBA98CE8070F9BD1 /* DashboardView.swift in Sources */,
 				4DCE221EFDB4950EADDD427F /* DeepSeekClient.swift in Sources */,
 				1FCA33888B4B108261AEC728 /* DeveloperNotificationsView.swift in Sources */,
+				FC857C3133671062D9EE27E6 /* DisplayImageDecoder.swift in Sources */,
 				B4DC7946390ECFE3EF3E1E39 /* ElectricityQueryModel.swift in Sources */,
 				FDCE6E6B11A4B5AF24E9AA38 /* ExtendedTermReportView.swift in Sources */,
 				350846A11DE3C6A41FEA62D2 /* FeatureDetailView.swift in Sources */,
@@ -1020,6 +1035,7 @@
 				8CE34AC81E598DD85309D9FF /* HFUTScheduleApp.swift in Sources */,
 				BBD02386CD14BE7F82D60910 /* HefeiMeterPairing.swift in Sources */,
 				6CB2A425408E11CDA6ADA8B3 /* HolidayCalendarStore.swift in Sources */,
+				5B6F5D297409D577A6E311B0 /* HuiXinAuthentication.swift in Sources */,
 				2ADF96BA0EBE867F65129AE6 /* HuiXinPhoneAutofill.swift in Sources */,
 				8A58D428536B4067A4A34B5D /* LibraryKeywordAnalysisView.swift in Sources */,
 				5CB9F3C37964AB5522E4155E /* LibraryServiceView.swift in Sources */,
@@ -1187,14 +1203,14 @@
 				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGN_ENTITLEMENTS = HFUTSchedule/HFUTSchedule.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = HFUTSchedule/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3.3;
+				MARKETING_VERSION = 1.3.4;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lz",
@@ -1236,14 +1252,14 @@
 				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGN_ENTITLEMENTS = HFUTSchedule/HFUTSchedule.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = HFUTSchedule/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3.3;
+				MARKETING_VERSION = 1.3.4;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lz",
@@ -1330,7 +1346,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGN_ENTITLEMENTS = HFUTScheduleWidget/HFUTScheduleWidget.entitlements;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = HFUTScheduleWidget/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1338,7 +1354,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.3;
+				MARKETING_VERSION = 1.3.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.xiaozhangwangxue.hfutschedule.ios.widget;
 				PRODUCT_NAME = HFUTScheduleWidget;
 				SDKROOT = iphoneos;
@@ -1355,7 +1371,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGN_ENTITLEMENTS = HFUTScheduleWidget/HFUTScheduleWidget.entitlements;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = HFUTScheduleWidget/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1363,7 +1379,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.3;
+				MARKETING_VERSION = 1.3.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.xiaozhangwangxue.hfutschedule.ios.widget;
 				PRODUCT_NAME = HFUTScheduleWidget;
 				SDKROOT = iphoneos;

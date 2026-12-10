@@ -39,9 +39,13 @@ struct CustomEventEditor: View {
     @EnvironmentObject private var store: CustomEventStore
     @Environment(\.dismiss) private var dismiss
     @State var event: CustomEvent
-    @State private var isClone = false
+    @State private var parts: [CustomEvent] = []
+    @State private var originalIDs: Set<UUID> = []
+    @State private var loaded = false
+    @State private var deleting = false
 
-    private var isNew: Bool { !store.events.contains { $0.id == event.id } }
+    private var isNew: Bool { originalIDs.isEmpty }
+    private var valid: Bool { !parts.isEmpty && parts.allSatisfy({ event.kind == .deadline || $0.end >= $0.start }) && !event.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
         AppNavigationStack {
@@ -51,59 +55,102 @@ struct CustomEventEditor: View {
                         ForEach(CustomEvent.Kind.allCases) { Text($0.title).tag($0) }
                     }
                     TextField("标题", text: $event.title)
-                    TextField("地点（可选）", text: $event.location)
-                    TextField("说明（可选）", text: $event.detail, axis: .vertical)
-                    AppNavigationLink("选择教学楼") { EventBuildingPicker(selection: $event.location) }
-                    Menu("选择学习平台") {
-                        ForEach(LearningPlatform.presets, id: \.self) { platform in
-                            Button(platform) { event.detail = platform }
+                    AppNavigationLink { AIAssistantView(initialQuestion: CustomEventAIPrompt.text(now: Date())) }
+                    label: { Label("AI 辅助创建日程", systemImage: "wand.and.stars") }
+                }
+                ForEach(parts) { part in
+                    let partBinding = binding(for: part)
+                    let index = parts.firstIndex(where: { $0.id == part.id }) ?? 0
+                    Section(parts.count > 1 ? "时间段 \(index + 1)" : "时间") {
+                        if event.kind == .event {
+                            DatePicker("开始", selection: startBinding(partBinding))
+                            DatePicker("结束", selection: partBinding.end, in: part.start...)
+                        } else {
+                            DatePicker("截止时间", selection: partBinding.end)
+                        }
+                        TextField("地点（可选）", text: partBinding.location)
+                        TextField("说明（可选）", text: partBinding.detail, axis: .vertical)
+                        AppNavigationLink("选择教学楼") { EventBuildingPicker(selection: partBinding.location) }
+                        Menu("选择学习平台") {
+                            ForEach(LearningPlatform.presets, id: \.self) { platform in
+                                Button(platform) { partBinding.detail.wrappedValue = platform }
+                            }
+                        }
+                        if !event.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && part.end >= part.start {
+                            SingleCalendarExportButton(occurrence: PlatformScheduleOccurrence(id: "event|\(part.id.uuidString)",
+                                sourceID: part.id.uuidString, kind: event.kind == .deadline ? .deadline : .event,
+                                title: event.title, location: part.location, detail: part.detail,
+                                start: part.start, end: part.end))
+                        }
+                        if parts.count > 1 {
+                            Button("移除此时间段", role: .destructive) { parts.removeAll { $0.id == part.id } }
                         }
                     }
                 }
                 Section {
-                    AppNavigationLink {
-                        AIAssistantView(initialQuestion: CustomEventAIPrompt.text(now: Date()))
-                    } label: { Label("AI 辅助创建日程", systemImage: "wand.and.stars") }
-                    if event.isValid {
-                        SingleCalendarExportButton(occurrence: PlatformScheduleOccurrence(id: "event|\(event.id.uuidString)",
-                            sourceID: event.id.uuidString, kind: event.kind == .deadline ? .deadline : .event,
-                            title: event.title, location: event.location, detail: event.detail, start: event.start, end: event.end))
+                    if !isNew {
+                        Button("克隆整组日程", systemImage: "doc.on.doc") {
+                            parts = parts.map { $0.cloned() }; event = event.cloned(); originalIDs = []
+                        }
                     }
+                    Button("添加时间段", systemImage: "plus") {
+                        var part = parts.last ?? event
+                        part.id = UUID()
+                        part.start = Calendar.current.date(byAdding: .day, value: 1, to: part.start) ?? part.start
+                        part.end = Calendar.current.date(byAdding: .day, value: 1, to: part.end) ?? part.end
+                        parts.append(part)
+                    }.disabled(parts.count >= 100)
+                    Text("同一组日程共享标题和类型，每个时间段可分别设置时间、地点与说明。").font(.footnote).foregroundStyle(.secondary)
+                    if !isNew { Button("删除日程", role: .destructive) { deleting = true } }
                 }
-                Section("时间") {
-                    if event.kind == .event {
-                        DatePicker("开始", selection: startBinding)
-                        DatePicker("结束", selection: $event.end, in: event.start...)
-                    } else {
-                        DatePicker("截止时间", selection: $event.end, in: event.start...)
-                    }
-                }
-                if isClone { Text("已复制为新日程，保存后原日程仍保留。").font(.footnote) }
                 if let error = store.storageError { Text(error).foregroundStyle(.red) }
             }
             .navigationTitle(isNew ? "新建日程" : "编辑日程")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
-                ToolbarItemGroup(placement: .confirmationAction) {
-                    if !isNew {
-                        Button("克隆日程", systemImage: "doc.on.doc") { event = event.cloned(); isClone = true }
-                    }
-                    Button("保存") { store.save(event); if store.storageError == nil { dismiss() } }
-                        .disabled(!event.isValid || store.requiresRecovery)
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") { save() }.disabled(!valid || store.requiresRecovery)
                 }
             }
-            .onChange(of: event.kind) { _, kind in
-                if kind == .deadline { event.start = min(Date(), event.end) }
+            .confirmationDialog("删除日程", isPresented: $deleting, titleVisibility: .visible) {
+                Button("仅删除当前日程", role: .destructive) { if store.remove(event.id) { dismiss() } }
+                if originalIDs.count > 1 {
+                    Button("删除整组日程", role: .destructive) { if store.removeGroup(for: event) { dismiss() } }
+                }
+            }
+            .onAppear {
+                guard !loaded else { return }; loaded = true
+                let existing = store.events.contains { $0.id == event.id }
+                parts = existing ? store.group(for: event) : [event]
+                originalIDs = existing ? Set(parts.map(\.id)) : []
+            }
+            .onChange(of: event.title) { _, title in
+                for index in parts.indices { parts[index].title = title }
             }
         }
     }
 
-    private var startBinding: Binding<Date> {
-        Binding(get: { event.start }, set: { value in
-            let duration = max(0, event.end.timeIntervalSince(event.start))
-            event.start = value
-            event.end = value.addingTimeInterval(duration)
+    private func binding(for part: CustomEvent) -> Binding<CustomEvent> {
+        Binding(get: { parts.first { $0.id == part.id } ?? part }, set: { updated in
+            guard let index = parts.firstIndex(where: { $0.id == part.id }) else { return }
+            parts[index] = updated
         })
+    }
+
+    private func startBinding(_ part: Binding<CustomEvent>) -> Binding<Date> {
+        Binding(get: { part.wrappedValue.start }, set: { value in
+            let duration = max(0, part.wrappedValue.end.timeIntervalSince(part.wrappedValue.start))
+            part.wrappedValue.start = value; part.wrappedValue.end = value.addingTimeInterval(duration)
+        })
+    }
+
+    private func save() {
+        let drafts = parts.map { part in
+            var copy = part; copy.title = event.title; copy.kind = event.kind
+            if event.kind == .deadline { copy.start = min(copy.start, copy.end) }
+            return copy
+        }
+        if store.saveGroup(drafts, replacing: originalIDs) { dismiss() }
     }
 }
 

@@ -151,6 +151,8 @@ struct TimetableGridView: View {
     @AppStorage("timetableShowsTimeLine") private var showsTimeLine = false
     @AppStorage(AppSettingsKey.showTeacherInSquare) private var showsTeacher = false
     @AppStorage(AppSettingsKey.mergeConflictingSquares) private var mergesConflicts = false
+    @Environment(\.colorScheme) private var systemScheme
+    @AppStorage(AppSettingsKey.timetableAppearance) private var timetableAppearance = AppAppearance.auto.rawValue
     @AppStorage(AppSettingsKey.backgroundBlur) private var backgroundBlur = 0.35
     @AppStorage("calendarHourHeight") private var savedHourHeight = 68.0
     @AppStorage("calendarTextScale") private var textScale = 1.0
@@ -247,6 +249,7 @@ struct TimetableGridView: View {
         }
         .frame(height: totalHeight)
         .groupedGlass()
+        .environment(\.colorScheme, TimetableBackgroundStore.hasBackground ? (timetableAppearance == "light" ? .light : timetableAppearance == "dark" ? .dark : systemScheme) : systemScheme)
         .simultaneousGesture(MagnifyGesture().onChanged { value in
             if pinchStartHeight == nil { pinchStartHeight = savedHourHeight }
             savedHourHeight = min(140, max(40, (pinchStartHeight ?? 68) * value.magnification))
@@ -304,20 +307,8 @@ struct TimetableGridView: View {
     }
 
     /// 课程表背景图（可调前景模糊），对应上游「课程表-背景」。
-    @ViewBuilder
     private var timetableBackground: some View {
-        if let url = TimetableBackgroundStore.fileURL,
-           let data = try? Data(contentsOf: url),
-           let image = UIImage(data: data) {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFill()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
-                .blur(radius: backgroundBlur * 18)
-                .opacity(0.55)
-                .allowsHitTesting(false)
-        }
+        TimetableBackgroundImage(blur: backgroundBlur)
     }
 
     private func y(for hour: Double) -> CGFloat {
@@ -561,6 +552,29 @@ struct CourseDetailSheet: View {
             .scrollContentBackground(.hidden)
             .navigationTitle("课程详情")
             .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+private struct TimetableBackgroundImage: View {
+    let blur: Double
+    @AppStorage("timetableBackgroundRevision") private var revision = 0.0
+    @State private var image: UIImage?
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+                    .blur(radius: blur * 18).opacity(0.55).allowsHitTesting(false)
+            }
+        }
+        .task(id: revision) {
+            let url = TimetableBackgroundStore.fileURL
+            let result = await Task.detached(priority: .utility) {
+                url.flatMap { DisplayImageDecoder.image(at: $0) }
+            }.value
+            guard !Task.isCancelled else { return }
+            image = result
         }
     }
 }

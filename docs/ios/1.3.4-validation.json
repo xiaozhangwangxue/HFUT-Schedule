@@ -1,0 +1,91 @@
+{
+  "version": "1.3.4",
+  "build": "11",
+  "sdk": "iphoneos27.2",
+  "minimumIOS": "17.0",
+  "date": "2026-12-10",
+  "distribution": "local IPA only; no GitHub publication",
+  "upstream": {
+    "baseline": "086a450cdc84ec8390e74e48cf15362b8807160c",
+    "head": "889051760bad79edd3fde1b1184d2ecf22e00dcf",
+    "commits": 34,
+    "changedFiles": 203,
+    "androidRelease": "4.22.1"
+  },
+  "automatedTests": {
+    "platform": "iOS Simulator 27.2",
+    "tests": 353,
+    "newTests": 16,
+    "failures": 0,
+    "processExitCode": 0,
+    "result": "TEST EXECUTE SUCCEEDED",
+    "resultBundle": "build/Validation134-complete.xcresult",
+    "log": "build/upstream-422-tests-complete.log"
+  },
+  "releaseBuild": "BUILD SUCCEEDED",
+  "verificationBoundaries": {
+    "liveAnonymousKeyboardSchema": true,
+    "authenticationTransport": "URLProtocol fixtures; production Keychain unchanged",
+    "officialBearerHeaderConfirmedFromPublicJS": true,
+    "realAccountLoginVerified": false,
+    "realBalanceVerified": false,
+    "realPaymentPerformed": false,
+    "physicalDeviceConnected": false,
+    "focusScreenshot": "build/Validation134/focus-preview.png, explicit sample data, layout preservation only"
+  },
+  "artifacts": [
+    {
+      "name": "HFUTSchedule-iOS-1.3.4-unsigned.ipa",
+      "bytes": 13498955,
+      "sha256": "5aedf45a0b9643e0088a1803cccaa2f86d1172ab21291bb97e84b228a6128877",
+      "bundles": [
+        {
+          "id": "com.xiaozhangwangxue.hfutschedule.ios.widget",
+          "version": "1.3.4",
+          "build": "11",
+          "sdk": "iphoneos27.2",
+          "architecture": "arm64"
+        },
+        {
+          "id": "com.xiaozhangwangxue.hfutschedule.ios",
+          "version": "1.3.4",
+          "build": "11",
+          "sdk": "iphoneos27.2",
+          "architecture": "arm64"
+        }
+      ],
+      "zipIntegrity": true,
+      "emptyWidgetSnapshot": true,
+      "noProvisioningProfile": true,
+      "noDebugPreviewOrProbe": true,
+      "verifiedOCRModel": true
+    },
+    {
+      "name": "HFUTSchedule-iOS-1.3.4-resignable.ipa",
+      "bytes": 13555446,
+      "sha256": "b5b05a30521e2c8eb8b18df1ba9e2e0597aea58ce1fc5c89cfd589cf4d7274de",
+      "bundles": [
+        {
+          "id": "com.xiaozhangwangxue.hfutschedule.ios",
+          "version": "1.3.4",
+          "build": "11",
+          "sdk": "iphoneos27.2",
+          "architecture": "arm64"
+        },
+        {
+          "id": "com.xiaozhangwangxue.hfutschedule.ios.widget",
+          "version": "1.3.4",
+          "build": "11",
+          "sdk": "iphoneos27.2",
+          "architecture": "arm64"
+        }
+      ],
+      "zipIntegrity": true,
+      "emptyWidgetSnapshot": true,
+      "noProvisioningProfile": true,
+      "noDebugPreviewOrProbe": true,
+      "verifiedOCRModel": true
+    }
+  ],
+  "sharedKeychainMetadata": "App and Widget matching RESIGN0000 placeholder group and ad-hoc signatures verified by build_resignable_ipa.sh; must be re-signed for installation"
+}

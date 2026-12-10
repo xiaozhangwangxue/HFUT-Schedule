@@ -57,6 +57,7 @@ enum BackupPreferences {
         AppSettingsKey.dataReporting, AppSettingsKey.useDefaultCardPassword]
     static let choices: [String: [String]] = [
         AppSettingsKey.appearance: ["auto", "light", "dark"],
+        AppSettingsKey.timetableAppearance: ["auto", "light", "dark"],
         AppSettingsKey.defaultCourseSource: ["academic", "community", "uniapp", "zhijian", "jxglstu2"],
         AppSettingsKey.colorStyle: ["normal", "subtle", "vibrant", "monochrome"],
         AppSettingsKey.transitionEffect: ["default", "scale", "push"], AppSettingsKey.bottomBarStyle: ["system", "floating"]
@@ -76,6 +77,7 @@ enum BackupPreferences {
 
     static func capture(from defaults: UserDefaults = .standard) -> [String: BackupPreference] {
         var values: [String: BackupPreference] = [
+            AppSettingsKey.timetableAppearance: .string("auto"),
             AppSettingsKey.appearance: .string("auto"), AppSettingsKey.defaultCourseSource: .string("academic"),
             AppSettingsKey.accentHex: .string(""), AppSettingsKey.accentSaturation: .number(1),
             AppSettingsKey.backgroundBlur: .number(0.35), AppSettingsKey.manualTermStart: .number(0),

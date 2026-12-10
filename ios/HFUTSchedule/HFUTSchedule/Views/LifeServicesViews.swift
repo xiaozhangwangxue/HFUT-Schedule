@@ -154,8 +154,9 @@ struct NativeSchoolNetworkView: View {
             }
             if let message { Section { Text(message).textSelection(.enabled) } }
             Section("用量统计") { AppNavigationLink("历史月费与学期用量") { SchoolNetworkHistoryView() } }
-            if xuancheng {
+            Group {
                 Section("慧新校园网账户") {
+                    AppNavigationLink("官方充值") { HuiXinFeeChargeView(itemID: xuancheng ? 417 : 413, title: "网费充值") }
                     Button("读取账户余额和流量") { Task { await huiXin() } }.disabled(loading)
                     ForEach(results.keys.sorted(), id: \.self) { key in LabeledContent(key, value: results[key] ?? "") }
                 }
@@ -182,7 +183,7 @@ struct NativeSchoolNetworkView: View {
     }
     @MainActor private func huiXin() async {
         loading = true; defer { loading = false }
-        do { results = try await CampusServiceClient.shared.fetchFee(.networkXuancheng) } catch { AcademicServiceDiagnostics.record(context: "生活服务操作", error: error); message = error.localizedDescription }
+        do { results = try await CampusServiceClient.shared.fetchFee(xuancheng ? .networkXuancheng : .networkHefei) } catch { AcademicServiceDiagnostics.record(context: "生活服务操作", error: error); message = error.localizedDescription }
     }
 }
 
@@ -358,7 +359,7 @@ struct ShowerBillsView: View {
 }
 
 struct HuiXinLaundryChargeView: View {
-    var body: some View { HuiXinFeeChargeView(itemID: 26, title: "慧新洗衣缴费") }
+    var body: some View { HuiXinFeeChargeView(itemID: 416, title: "慧新洗衣缴费") }
 }
 
 struct HuiXinFeeChargeView: View {

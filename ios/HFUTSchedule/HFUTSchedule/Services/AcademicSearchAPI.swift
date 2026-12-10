@@ -18,10 +18,7 @@ extension AcademicClient {
         let term = try JSONDecoder().decode(AcademicTermResponse.self, from: termData)
         var periods: [AcademicPeriodTime] = []
         if let id = term.timeTableLayoutId {
-            let body = try JSONSerialization.data(withJSONObject: ["timeTableLayoutId": id])
-            let data = try await request("ws/schedule-table/timetable-layout", method: "POST", body: body)
-            struct Layout: Decodable { let result: Result; struct Result: Decodable { let courseUnitList: [AcademicPeriodTime] } }
-            periods = try JSONDecoder().decode(Layout.self, from: data).result.courseUnitList
+            periods = try await fetchWorkRest(layoutID: id).courseUnitList
         }
         let courses = AcademicLessonTextParser.courses(term.lessons, periods: periods)
         if courses.isEmpty && term.lessons.contains(where: { $0.scheduleText?.isEmpty == false }) {
@@ -62,7 +59,7 @@ extension AcademicClient {
     }
 }
 
-struct AcademicPeriodTime: Decodable {
+struct AcademicPeriodTime: Codable {
     let nameZh: String
     let startTime: Int
     let endTime: Int

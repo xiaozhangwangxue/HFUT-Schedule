@@ -85,7 +85,7 @@ final class ElectricityDefaultsTests: XCTestCase {
         XCTAssertTrue(model.results[1].values.isEmpty)
         let calls = await service.feeRequests
         XCTAssertEqual(calls.map { $0.fields["room"] }, ["300110111", "300110112"])
-        XCTAssertTrue(calls.allSatisfy { $0.itemID == 261 })
+        XCTAssertTrue(calls.allSatisfy { $0.itemID == 414 })
         model.deactivate()
     }
 
@@ -205,7 +205,7 @@ final class ElectricityDefaultsTests: XCTestCase {
         XCTAssertEqual(model.results[0].values, ["余额": "80"])
         XCTAssertEqual(model.results[1].values, ["余额": "50"])
         let calls = await service.feeRequests
-        XCTAssertEqual(calls.map(\.itemID), [261, 1, 1])
+        XCTAssertEqual(calls.map(\.itemID), [414, 408, 408])
         XCTAssertEqual(calls[1].fields["building"], "A")
         XCTAssertEqual(calls[1].fields["room"], "A101")
         XCTAssertEqual(calls[2].fields["building"], "B")
@@ -247,7 +247,7 @@ final class ElectricityDefaultsTests: XCTestCase {
         XCTAssertFalse(model.results[1].values.isEmpty)
         let calls = await service.feeRequests
         XCTAssertEqual(calls.count, 2)
-        XCTAssertEqual(calls.map(\.itemID), [1, 1], "Both meter IDs use the same verified fee endpoint")
+        XCTAssertEqual(calls.map(\.itemID), [408, 408], "Both meter IDs use the same verified fee endpoint")
         XCTAssertEqual(calls.map { $0.fields["building"] }, ["A", "B"])
         model.deactivate()
     }

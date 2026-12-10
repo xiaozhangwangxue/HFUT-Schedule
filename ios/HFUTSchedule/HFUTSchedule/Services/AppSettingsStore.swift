@@ -11,6 +11,7 @@ enum AppSettingsKey {
     static let liquidGlass = "appLiquidGlassEnabled"     // 液态玻璃
     static let showTeacherInSquare = "timetableShowsTeacher"   // 方格内显示教师
     static let mergeConflictingSquares = "timetableMergesConflicts" // 合并冲突方格
+    static let timetableAppearance = "timetableAppearanceMode"
     static let backgroundBlur = "timetableBackgroundBlur"      // 课表前景模糊
     static let timetableBackground = "timetableBackgroundData" // 课表背景图（文件名）
     static let showAllTabLabels = "appShowsAllTabLabels"       // 显示所有底栏标签

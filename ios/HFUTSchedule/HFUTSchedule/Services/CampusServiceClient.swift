@@ -166,6 +166,7 @@ struct LibraryBorrowRecord: Decodable, Identifiable, Hashable {
 enum HuiXinFeeKind: Sendable {
     case electricHefei(building: String, room: String)
     case electricXuancheng(room: String)
+    case networkHefei
     case networkXuancheng
     case bathingHefei(phone: String)
     case bathingXuancheng(phone: String)
@@ -173,12 +174,13 @@ enum HuiXinFeeKind: Sendable {
 
     var itemID: Int {
         switch self {
-        case .electricHefei: 1
-        case .electricXuancheng: 261
-        case .networkXuancheng: 281
-        case .bathingHefei: 222
-        case .bathingXuancheng: 223
-        case .laundryHefei: 26
+        case .electricHefei: 408
+        case .electricXuancheng: 414
+        case .networkHefei: 413
+        case .networkXuancheng: 417
+        case .bathingHefei: 410
+        case .bathingXuancheng: 445
+        case .laundryHefei: 416
         }
     }
 
@@ -189,7 +191,7 @@ enum HuiXinFeeKind: Sendable {
             values += [("level", "1"), ("campus", "1sh"), ("building", building), ("room", room)]
         case .electricXuancheng(let room):
             values += [("room", room)]
-        case .networkXuancheng:
+        case .networkHefei, .networkXuancheng:
             values += [("level", "0")]
         case .bathingHefei(let phone):
             values += [("level", "1"), ("telPhone", phone)]
@@ -200,12 +202,22 @@ enum HuiXinFeeKind: Sendable {
     }
 }
 
+struct HuiXinTokenStorage: Sendable {
+    var read: @Sendable () -> String?
+    var write: @Sendable (String) throws -> Void
+    static var keychain: Self {
+        Self(read: { CampusCredentialStore.read("huixin-token") },
+             write: { try CampusCredentialStore.write($0, account: "huixin-token") })
+    }
+}
+
 final class CampusServiceClient: @unchecked Sendable {
     static let shared = CampusServiceClient()
 
     private let session: URLSession
     private let noRedirectSession: URLSession
-    private let huiXinTokenKey = "huixin-token"
+    private let huiXinRefresh = HuiXinTokenRefresh()
+    private let huiXinTokenStorage: HuiXinTokenStorage
     private let onePortalTokenKey = "one-portal-token"
     private let campusCardBalanceKey = "campus-card-balance"
     private let secondClassCookieKey = "second-class-cookie"
@@ -213,8 +225,8 @@ final class CampusServiceClient: @unchecked Sendable {
     private let showerPhoneKey = "shower-phone"
     private let showerCodeKey = "shower-login-code"
 
-    private init() {
-        let configuration = URLSessionConfiguration.ephemeral
+    init(configuration: URLSessionConfiguration = .ephemeral, huiXinTokenStorage: HuiXinTokenStorage = .keychain) {
+        self.huiXinTokenStorage = huiXinTokenStorage
         configuration.httpCookieStorage = .shared
         configuration.httpCookieAcceptPolicy = .always
         configuration.httpShouldSetCookies = true
@@ -231,7 +243,7 @@ final class CampusServiceClient: @unchecked Sendable {
         )
     }
 
-    var savedHuiXinToken: String? { CampusCredentialStore.read(huiXinTokenKey) }
+    var savedHuiXinToken: String? { huiXinTokenStorage.read() }
     var hasSavedShowerCredentials: Bool {
         CampusCredentialStore.read(showerPhoneKey) != nil &&
         CampusCredentialStore.read(showerCodeKey) != nil
@@ -333,25 +345,9 @@ final class CampusServiceClient: @unchecked Sendable {
     static let pinduoduoExpressURL = URL(string: "https://m.pinduoduo.net/mdkd/identificationCode")!
     static let taobaoExpressURL = URL(string: "https://pages-fast.m.taobao.com/wow/z/uniapp/1011717/last-mile-fe/end-collect-platform/identity-code")!
 
-    func savedHuiXinPortalURL(path: String = "plat") -> URL? {
-        guard let token = savedHuiXinToken else { return nil }
-        var components = URLComponents(string: "http://121.251.19.62/\(path)")!
-        components.queryItems = [URLQueryItem(name: "synjones-auth", value: token)]
-        return components.url
-    }
 
-    func savedHuiXinChargeURL(itemID: Int) -> URL? {
-        guard let token = savedHuiXinToken else { return nil }
-        var components = URLComponents(string: "http://121.251.19.62/charge-app/")!
-        components.queryItems = [
-            URLQueryItem(name: "name", value: "pays"),
-            URLQueryItem(name: "appsourse", value: "ydfwpt"),
-            URLQueryItem(name: "id", value: String(itemID)),
-            URLQueryItem(name: "paymentUrl", value: "http://121.251.19.62/plat"),
-            URLQueryItem(name: "token", value: token)
-        ]
-        return components.url
-    }
+
+
 
     @discardableResult
     func refreshLibraryToken() async throws -> String {
@@ -440,6 +436,28 @@ final class CampusServiceClient: @unchecked Sendable {
 
     @discardableResult
     func refreshHuiXinToken() async throws -> String {
+        try await huiXinRefresh.token { [self] in try await performHuiXinLogin() }
+    }
+
+    private func recoverHuiXinToken(rejected token: String) async throws {
+        _ = try await huiXinRefresh.token { [self] in
+            // A slower request can reject an old token after another request
+            // has already refreshed. Do not delete the replacement token.
+            if let current = savedHuiXinToken, current != token, !current.isEmpty { return current }
+            return try await performHuiXinLogin()
+        }
+    }
+
+    private func performHuiXinLogin() async throws -> String {
+        if let credentials = try? LifeCredentialPolicy.cardCredentials() {
+            let token = try await HuiXinAuthentication(session: session).login(username: credentials.username, password: credentials.password)
+            try huiXinTokenStorage.write(token)
+            return token
+        }
+        return try await refreshHuiXinCASToken()
+    }
+
+    private func refreshHuiXinCASToken() async throws -> String {
         CampusSessionStore.shared.restoreToSharedStorage()
         let redirect = "http://121.251.19.62/berserker-auth/cas/oauth2url?oauth2url=http://121.251.19.62/berserker-base/redirect"
         var components = URLComponents(string: "https://cas.hfut.edu.cn/cas/oauth2.0/authorize")!
@@ -461,7 +479,7 @@ final class CampusServiceClient: @unchecked Sendable {
                     }
                     return nil
                 }
-                try CampusCredentialStore.write(token, account: huiXinTokenKey)
+                try huiXinTokenStorage.write(token)
                 return token
             } catch {
                 lastError = error
@@ -470,24 +488,24 @@ final class CampusServiceClient: @unchecked Sendable {
         throw lastError ?? CampusServiceError.authenticationRequired("一卡通")
     }
 
-    func fetchCampusCards(forceRefresh: Bool = false) async throws -> [HuiXinCard] {
+    func fetchCampusCards(forceRefresh: Bool = false, retrying: Bool = false) async throws -> [HuiXinCard] {
         let token = try await huiXinToken(forceRefresh: forceRefresh)
         var components = URLComponents(string: "http://121.251.19.62/berserker-app/ykt/tsm/getCampusCards")!
         components.queryItems = [URLQueryItem(name: "synAccessSource", value: "h5")]
         var request = URLRequest(url: components.url!)
         request.setValue(Self.huiXinAuthorization(token), forHTTPHeaderField: "synjones-auth")
         let (data, response) = try await data(for: request)
-        if [401, 403].contains(response.statusCode), !forceRefresh {
-            CampusCredentialStore.delete(huiXinTokenKey)
-            return try await fetchCampusCards(forceRefresh: true)
+        if [401, 403].contains(response.statusCode), !retrying {
+            try await recoverHuiXinToken(rejected: token)
+            return try await fetchCampusCards(retrying: true)
         }
         guard (200..<300).contains(response.statusCode) else { throw CampusServiceError.http(response.statusCode) }
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw CampusServiceError.invalidData("一卡通接口返回格式无法识别")
         }
-        if Self.isAuthenticationFailure(root), !forceRefresh {
-            CampusCredentialStore.delete(huiXinTokenKey)
-            return try await fetchCampusCards(forceRefresh: true)
+        if Self.isAuthenticationFailure(root), !retrying {
+            try await recoverHuiXinToken(rejected: token)
+            return try await fetchCampusCards(retrying: true)
         }
         guard
               let dataObject = root["data"] as? [String: Any],
@@ -518,27 +536,28 @@ final class CampusServiceClient: @unchecked Sendable {
     }
 
     func fetchFee(_ kind: HuiXinFeeKind, retrying: Bool = false) async throws -> [String: String] {
-        let token = try await huiXinToken(forceRefresh: retrying)
+        let token = try await huiXinToken(forceRefresh: false)
         var request = URLRequest(url: URL(string: "http://121.251.19.62/charge/feeitem/getThirdData")!)
         request.httpMethod = "POST"
-        request.setValue("bearer \(token)", forHTTPHeaderField: "synjones-auth")
+        request.setValue(Self.huiXinAuthorization(token), forHTTPHeaderField: "synjones-auth")
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         var fields = kind.fields
         if case .laundryHefei(let phone) = kind {
             var metadataRequest = request
-            metadataRequest.httpBody = Self.formBody([("feeitemid", "26"), ("type", "select"), ("level", "0")])
+            metadataRequest.httpBody = Self.formBody([("feeitemid", String(kind.itemID)), ("type", "select"), ("level", "0")])
             let (metadata, metadataResponse) = try await data(for: metadataRequest)
             let metadataRoot = (try? JSONSerialization.jsonObject(with: metadata)) as? [String: Any]
             if ([401, 403].contains(metadataResponse.statusCode) || metadataRoot.map(Self.isAuthenticationFailure) == true), !retrying {
+                try await recoverHuiXinToken(rejected: token)
                 return try await fetchFee(kind, retrying: true)
             }
             guard (200..<300).contains(metadataResponse.statusCode) else { throw CampusServiceError.http(metadataResponse.statusCode) }
-            fields = try HuiXinPhoneFeeForm.fields(metadata: metadata, itemID: 26, phone: phone)
+            fields = try HuiXinPhoneFeeForm.fields(metadata: metadata, itemID: kind.itemID, phone: phone)
         }
         request.httpBody = Self.formBody(fields)
         let (data, response) = try await data(for: request)
         if [401, 403].contains(response.statusCode), !retrying {
-            CampusCredentialStore.delete(huiXinTokenKey)
+            try await recoverHuiXinToken(rejected: token)
             return try await fetchFee(kind, retrying: true)
         }
         guard (200..<300).contains(response.statusCode) else { throw CampusServiceError.http(response.statusCode) }
@@ -546,7 +565,7 @@ final class CampusServiceClient: @unchecked Sendable {
             throw CampusServiceError.invalidData("费用接口返回格式无法识别")
         }
         if Self.isAuthenticationFailure(root), !retrying {
-            CampusCredentialStore.delete(huiXinTokenKey)
+            try await recoverHuiXinToken(rejected: token)
             return try await fetchFee(kind, retrying: true)
         }
         let map = root["map"] as? [String: Any]
@@ -562,7 +581,7 @@ final class CampusServiceClient: @unchecked Sendable {
     }
 
     func fetchHefeiElectricOptions(building: String? = nil, retrying: Bool = false) async throws -> [HuiXinSelectionOption] {
-        let token = try await huiXinToken(forceRefresh: retrying)
+        let token = try await huiXinToken(forceRefresh: false)
         var fields = [
             ("feeitemid", "1"), ("type", "select"), ("campus", "1sh"),
             ("level", building == nil ? "1" : "2")
@@ -570,17 +589,21 @@ final class CampusServiceClient: @unchecked Sendable {
         if let building { fields.append(("building", building)) }
         var request = URLRequest(url: URL(string: "http://121.251.19.62/charge/feeitem/getThirdData")!)
         request.httpMethod = "POST"
-        request.setValue("bearer \(token)", forHTTPHeaderField: "synjones-auth")
+        request.setValue(Self.huiXinAuthorization(token), forHTTPHeaderField: "synjones-auth")
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = Self.formBody(fields)
         let (data, response) = try await data(for: request)
         if [401, 403].contains(response.statusCode), !retrying {
-            CampusCredentialStore.delete(huiXinTokenKey)
+            try await recoverHuiXinToken(rejected: token)
             return try await fetchHefeiElectricOptions(building: building, retrying: true)
         }
         guard (200..<300).contains(response.statusCode) else { throw CampusServiceError.http(response.statusCode) }
-        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let map = root["map"] as? [String: Any],
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw CampusServiceError.invalidResponse }
+        if Self.isAuthenticationFailure(root), !retrying {
+            try await recoverHuiXinToken(rejected: token)
+            return try await fetchHefeiElectricOptions(building: building, retrying: true)
+        }
+        guard let map = root["map"] as? [String: Any],
               let values = map["data"] as? [[String: Any]] else {
             throw CampusServiceError.invalidData("电费接口未返回楼栋或房间列表")
         }
@@ -591,7 +614,7 @@ final class CampusServiceClient: @unchecked Sendable {
     }
 
     func huiXinPortalURL(path: String = "plat") async throws -> URL {
-        let token = try await huiXinToken(forceRefresh: false)
+        let token = try await validatedHuiXinToken()
         var components = URLComponents(string: "http://121.251.19.62/\(path)")!
         components.queryItems = [URLQueryItem(name: "synjones-auth", value: token)]
         guard let url = components.url else { throw CampusServiceError.invalidResponse }
@@ -599,7 +622,7 @@ final class CampusServiceClient: @unchecked Sendable {
     }
 
     func huiXinChargeURL(itemID: Int) async throws -> URL {
-        let token = try await huiXinToken(forceRefresh: false)
+        let token = try await validatedHuiXinToken()
         var components = URLComponents(string: "http://121.251.19.62/charge-app/")!
         components.queryItems = [
             URLQueryItem(name: "name", value: "pays"),
@@ -614,19 +637,14 @@ final class CampusServiceClient: @unchecked Sendable {
 
     /// 付款码（对应上游 QrCodePayTileService：HUI_XIN_URL + "plat/pay"）。
     func huiXinPayCodeURL() async throws -> URL {
-        let token = try await huiXinToken(forceRefresh: false)
+        let token = try await validatedHuiXinToken()
         var components = URLComponents(string: "http://121.251.19.62/plat/pay")!
         components.queryItems = [URLQueryItem(name: "synjones-auth", value: token)]
         guard let url = components.url else { throw CampusServiceError.invalidResponse }
         return url
     }
 
-    func savedHuiXinPayCodeURL() -> URL? {
-        guard let token = savedHuiXinToken else { return nil }
-        var components = URLComponents(string: "http://121.251.19.62/plat/pay")!
-        components.queryItems = [URLQueryItem(name: "synjones-auth", value: token)]
-        return components.url
-    }
+
 
     func fetchSecondClassActivities(page: Int = 1, retrying: Bool = false) async throws -> [SecondClassActivity] {
         let cookie = try await secondClassCookie(forceRefresh: retrying)
@@ -729,8 +747,7 @@ final class CampusServiceClient: @unchecked Sendable {
         let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         if [401, 403].contains(response.statusCode) || root.map(Self.isAuthenticationFailure) == true {
             guard retry else { throw CampusServiceError.authenticationRequired("一卡通") }
-            CampusCredentialStore.delete(huiXinTokenKey)
-            _ = try await refreshHuiXinToken()
+            try await recoverHuiXinToken(rejected: token)
             return try await huiXinAuthorizedData(path: path, retry: false)
         }
         guard (200..<300).contains(response.statusCode) else { throw CampusServiceError.http(response.statusCode) }
@@ -738,15 +755,8 @@ final class CampusServiceClient: @unchecked Sendable {
     }
 
     func loginHuiXinWithConfiguredPassword() async throws {
-        let credentials = try LifeCredentialPolicy.cardCredentials()
-        var request = URLRequest(url: URL(string: "http://121.251.19.62/berserker-auth/oauth/token")!)
-        request.httpMethod = "POST"
-        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        request.setValue("Basic " + Data("mobile_service_platform:mobile_service_platform_secret".utf8).base64EncodedString(), forHTTPHeaderField: "Authorization")
-        request.httpBody = Self.formBody([("username", credentials.username), ("password", credentials.password), ("grant_type", "password"), ("logintype", "sno")])
-        let (data, response) = try await self.data(for: request)
-        guard (200..<300).contains(response.statusCode), let root = try JSONSerialization.jsonObject(with: data) as? [String: Any], let token = root["access_token"] as? String, !token.isEmpty else { throw CampusServiceError.invalidData("一卡通密码登录失败，请核对偏好设置中的密码") }
-        try CampusCredentialStore.write(token, account: huiXinTokenKey)
+        _ = try LifeCredentialPolicy.cardCredentials()
+        _ = try await refreshHuiXinToken()
     }
 
     func showerAuthorizedData(path: String, method: String = "GET", fields: [(String, String)] = []) async throws -> Data {
@@ -773,8 +783,15 @@ final class CampusServiceClient: @unchecked Sendable {
         return profile
     }
 
+    /// A saved token may predate the service upgrade or have been revoked.
+    /// Check it through the native API before embedding it into a web URL.
+    private func validatedHuiXinToken() async throws -> String {
+        _ = try await fetchCampusCards()
+        return try await huiXinToken(forceRefresh: false)
+    }
+
     private func huiXinToken(forceRefresh: Bool) async throws -> String {
-        if !forceRefresh, let token = CampusCredentialStore.read(huiXinTokenKey), !token.isEmpty { return token }
+        if !forceRefresh, let token = huiXinTokenStorage.read(), !token.isEmpty { return token }
         return try await refreshHuiXinToken()
     }
 
@@ -857,7 +874,7 @@ final class CampusServiceClient: @unchecked Sendable {
         return (data, response)
     }
 
-    private static func formBody(_ values: [(String, String)]) -> Data {
+    static func formBody(_ values: [(String, String)]) -> Data {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
         return values.map { key, value in
             let k = key.addingPercentEncoding(withAllowedCharacters: allowed) ?? key
@@ -891,7 +908,8 @@ final class CampusServiceClient: @unchecked Sendable {
         return raw / 100
     }
 
-    private static func isAuthenticationFailure(_ root: [String: Any]) -> Bool {
+    static func isAuthenticationFailure(_ root: [String: Any]) -> Bool {
+        if let code = string(root["code"]), ["401", "403"].contains(code) { return true }
         let message = [string(root["msg"]), string(root["message"]), string(root["error"])]
             .compactMap { $0 }
             .joined(separator: " ")

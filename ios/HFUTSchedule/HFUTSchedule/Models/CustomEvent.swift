@@ -14,7 +14,7 @@ struct CustomEvent: Identifiable, Codable, Equatable {
     var start: Date
     var end: Date
     var kind: Kind = .event
-    // 与上游一致，预留分组字段；多日期选择尚未在上游启用。
+    // 同一聚合日程的多个时间段共用分组编号。
     var groupID: String? = nil
 
     var isValid: Bool {

@@ -40,6 +40,36 @@ final class CustomEventStore: ObservableObject {
         return persist(events.filter { $0.id != id })
     }
 
+    func group(for event: CustomEvent) -> [CustomEvent] {
+        guard let groupID = event.groupID, !groupID.isEmpty else { return [event] }
+        return events.filter { $0.groupID == groupID }.sorted { $0.start < $1.start }
+    }
+
+    /// Commit every time part together. A failed write leaves the old group intact.
+    @discardableResult
+    func saveGroup(_ drafts: [CustomEvent], replacing ids: Set<UUID>) -> Bool {
+        guard !requiresRecovery else { return false }
+        guard !drafts.isEmpty, drafts.count <= 100, drafts.allSatisfy(\.isValid),
+              Set(drafts.map(\.id)).count == drafts.count else {
+            storageError = "请检查每个时间段的标题与起止时间。"; return false
+        }
+        var next = events.filter { !ids.contains($0.id) }
+        // Reject collisions with events outside the group being edited.
+        guard Set(next.map(\.id)).isDisjoint(with: Set(drafts.map(\.id))) else {
+            storageError = "日程编号重复，请重新打开日程。"; return false
+        }
+        let groupID = drafts.count > 1 ? (drafts.first?.groupID ?? UUID().uuidString) : nil
+        next += drafts.map { draft in var copy = draft; copy.groupID = groupID; return copy }
+        return persist(next)
+    }
+
+    @discardableResult
+    func removeGroup(for event: CustomEvent) -> Bool {
+        guard !requiresRecovery else { return false }
+        let ids = Set(group(for: event).map(\.id))
+        return persist(events.filter { !ids.contains($0.id) })
+    }
+
     @discardableResult
     func restore(_ restored: [CustomEvent]) -> Bool {
         guard Self.isValid(restored) else {
