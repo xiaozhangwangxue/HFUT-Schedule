@@ -11,6 +11,11 @@ struct HuiXinCard: Identifiable, Hashable {
     let autoTransferAmount: Double
 
     var id: String { account }
+
+    /// 可用余额 = 卡内余额 + 未结算金额，按分四舍五入，避免浮点精度溢出（对齐上游 4.22.1.1）。
+    var availableBalance: Double {
+        ((balance + unsettledAmount) * 100).rounded() / 100
+    }
 }
 
 struct SecondClassActivity: Decodable, Identifiable, Hashable {
@@ -528,7 +533,7 @@ final class CampusServiceClient: @unchecked Sendable {
             // Android's focus card shows the available balance plus unsettled
             // transactions, then persists that display value for offline use.
             UserDefaults.standard.set(
-                card.balance + card.unsettledAmount,
+                card.availableBalance,
                 forKey: campusCardBalanceKey
             )
         }

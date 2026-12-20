@@ -258,4 +258,34 @@ private final class HuiXinFixtureProtocol: URLProtocol {
         let decoded = try XCTUnwrap(DisplayImageDecoder.image(at: url, maximumPixelSize: 1000)?.cgImage)
         XCTAssertEqual(decoded.width, 1000); XCTAssertEqual(decoded.height, 500)
     }
+
+    func testCampusCardAvailableBalanceRoundsFloatingPointOverflow() {
+        let card = HuiXinCard(account: "10001", name: "校园卡", balance: 10.1, unsettledAmount: 0.2,
+                              autoTransferLimit: 0, autoTransferAmount: 0)
+        XCTAssertEqual(card.availableBalance, 10.3)
+        XCTAssertEqual(String(format: "%.2f", card.availableBalance), "10.30")
+
+        let negativeUnsettled = HuiXinCard(account: "10002", name: "校园卡", balance: 12.34, unsettledAmount: -0.04,
+                                           autoTransferLimit: 0, autoTransferAmount: 0)
+        XCTAssertEqual(negativeUnsettled.availableBalance, 12.3)
+    }
+
+    func testDuplicatingTimePartCreatesIndependentCopyAndSavesAsGroup() {
+        let url = file(); defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let store = CustomEventStore(fileURL: url)
+        let original = CustomEvent(title: "实验课", detail: "带实验报告", location: "格物楼",
+                                   start: Date(timeIntervalSince1970: 1_760_000_000),
+                                   end: Date(timeIntervalSince1970: 1_760_003_600),
+                                   kind: .event, groupID: "g1")
+        let duplicate = original.duplicatedTimePart()
+        XCTAssertNotEqual(duplicate.id, original.id)
+        XCTAssertEqual(duplicate.start, original.start)
+        XCTAssertEqual(duplicate.end, original.end)
+        XCTAssertEqual(duplicate.location, original.location)
+        XCTAssertEqual(duplicate.detail, original.detail)
+        XCTAssertEqual(duplicate.groupID, original.groupID)
+        XCTAssertTrue(store.saveGroup([original, duplicate], replacing: []))
+        XCTAssertEqual(store.events.count, 2)
+        XCTAssertEqual(Set(store.events.compactMap(\.groupID)).count, 1)
+    }
 }

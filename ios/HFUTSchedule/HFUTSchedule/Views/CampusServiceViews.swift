@@ -21,7 +21,8 @@ struct CampusCardServiceView: View {
             if !cards.isEmpty {
                 ForEach(cards) { card in
                     Section(card.name) {
-                        LabeledContent("余额", value: card.balance.formatted(.currency(code: "CNY")))
+                        LabeledContent("可用余额", value: card.availableBalance.formatted(.currency(code: "CNY")))
+                        LabeledContent("卡内余额", value: card.balance.formatted(.currency(code: "CNY")))
                         LabeledContent("未结算金额", value: card.unsettledAmount.formatted(.currency(code: "CNY")))
                         LabeledContent("卡号", value: card.account)
                         LabeledContent("自动转账限额", value: card.autoTransferLimit.formatted(.currency(code: "CNY")))

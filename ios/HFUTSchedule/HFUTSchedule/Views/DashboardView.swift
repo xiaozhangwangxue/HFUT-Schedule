@@ -646,7 +646,7 @@ struct DashboardView: View {
         do {
             let cards = try await CampusServiceClient.shared.fetchCampusCards()
             if let card = cards.first {
-                campusCardBalance = card.balance + card.unsettledAmount
+                campusCardBalance = card.availableBalance
             }
         } catch {
             // A transient refresh failure must not erase the last known balance.

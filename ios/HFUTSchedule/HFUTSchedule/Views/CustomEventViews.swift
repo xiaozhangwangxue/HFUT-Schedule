@@ -61,7 +61,7 @@ struct CustomEventEditor: View {
                 ForEach(parts) { part in
                     let partBinding = binding(for: part)
                     let index = parts.firstIndex(where: { $0.id == part.id }) ?? 0
-                    Section(parts.count > 1 ? "时间段 \(index + 1)" : "时间") {
+                    Section {
                         if event.kind == .event {
                             DatePicker("开始", selection: startBinding(partBinding))
                             DatePicker("结束", selection: partBinding.end, in: part.start...)
@@ -82,9 +82,14 @@ struct CustomEventEditor: View {
                                 title: event.title, location: part.location, detail: part.detail,
                                 start: part.start, end: part.end))
                         }
+                        Button("复制此时间段", systemImage: "doc.on.doc") {
+                            parts.append(part.duplicatedTimePart())
+                        }.disabled(parts.count >= 100)
                         if parts.count > 1 {
                             Button("移除此时间段", role: .destructive) { parts.removeAll { $0.id == part.id } }
                         }
+                    } header: {
+                        timePartHeader(for: part, index: index)
                     }
                 }
                 Section {
@@ -127,6 +132,21 @@ struct CustomEventEditor: View {
             .onChange(of: event.title) { _, title in
                 for index in parts.indices { parts[index].title = title }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func timePartHeader(for part: CustomEvent, index: Int) -> some View {
+        if parts.count > 1 {
+            if part.id == event.id && originalIDs.contains(part.id) {
+                Label("时间段 \(index + 1) · 当前", systemImage: "clock.fill")
+            } else if !originalIDs.contains(part.id) {
+                Label("时间段 \(index + 1) · 新增", systemImage: "clock.badge.plus")
+            } else {
+                Label("时间段 \(index + 1)", systemImage: "clock")
+            }
+        } else {
+            Text("时间")
         }
     }
 

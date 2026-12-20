@@ -28,6 +28,13 @@ struct CustomEvent: Identifiable, Codable, Equatable {
         return copy
     }
 
+    /// 复制单个时间段（对齐上游 7daaee7c：保留日期、时间、地点与说明，生成新的独立 ID）。
+    func duplicatedTimePart() -> CustomEvent {
+        var copy = self
+        copy.id = UUID()
+        return copy
+    }
+
     func countdown(at now: Date) -> String {
         let seconds = end.timeIntervalSince(now)
         guard seconds > 0 else { return "已截止" }
