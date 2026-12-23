@@ -15,6 +15,7 @@ struct NativeWebVPNView: View {
     @State private var showingLoginPrompt = false
     @State private var copied = false
     @State private var openedResult: OpenedResult?
+    @FocusState private var inputFocused: Bool
 
     private struct OpenedResult: Identifiable, Hashable {
         let url: URL
@@ -97,19 +98,28 @@ struct NativeWebVPNView: View {
         Section {
             TextField(model.direction == .toWebVPN ? "http:// 或 https:// 开头的网址" : "https://webvpn.hfut.edu.cn/…",
                       text: Binding(get: { model.input }, set: { model.input = $0 }), axis: .vertical)
+                .focused($inputFocused)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.URL)
                 .lineLimit(2...6)
                 .accessibilityLabel("待转换的网址")
-            HStack {
+            HStack(spacing: 12) {
                 Button(model.direction.title, systemImage: "arrow.triangle.2.circlepath") {
-                    model.convert(); copied = false
+                    inputFocused = false
+                    model.convert()
+                    copied = false
                 }
+                .buttonStyle(.borderedProminent)
                 .disabled(!model.canConvert)
                 Spacer()
-                Button("清空输入", systemImage: "xmark.circle") { model.input = "" }
-                    .labelStyle(.iconOnly).disabled(model.input.isEmpty)
+                Button("清空输入", systemImage: "xmark.circle") {
+                    model.input = ""
+                    copied = false
+                }
+                .buttonStyle(.borderless)
+                .labelStyle(.iconOnly)
+                .disabled(model.input.isEmpty)
             }
         } header: { Text("输入链接") } footer: {
             if !model.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !model.canConvert {

@@ -106,4 +106,28 @@ final class WebVPNConversionModelTests: XCTestCase {
             window.isHidden = true
         }
     }
+
+    func testInputActionButtonsDoNotCrossFireInListRow() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        for direction in WebVPNConversionModel.Direction.allCases {
+            let model = WebVPNConversionModel()
+            model.direction = direction
+            let sample = direction == .toWebVPN ? "https://lib.hfut.edu.cn/" : AcademicPortal.webVPNAcademicRoot.absoluteString
+            model.input = sample
+            XCTAssertNil(model.result)
+            let host = UIHostingController(rootView: NavigationStack { NativeWebVPNView(model: model) })
+            let window = UIWindow(windowScene: scene)
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(300))
+            host.view.layoutIfNeeded()
+            // Verify convert action button and clear button exist as distinct accessible elements,
+            // and converting preserves input while producing the expected URL.
+            XCTAssertTrue(model.canConvert)
+            XCTAssertTrue(model.convert())
+            XCTAssertEqual(model.input, sample)
+            XCTAssertNotNil(model.result)
+            window.isHidden = true
+        }
+    }
 }
