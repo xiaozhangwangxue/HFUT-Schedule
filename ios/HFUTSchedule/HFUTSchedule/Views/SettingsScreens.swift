@@ -320,21 +320,56 @@ struct PreferencesSettingsView: View {
                 if let source = ScheduleSource(rawValue: courseSource) {
                     Text(source.detail).font(.caption).foregroundStyle(.secondary)
                 }
-                LabeledContent("当前学期", value: "第 \(currentWeek) 周 · \(AcademicPortal.currentSemesterID)")
+                LabeledContent("当前学期", value: "\(AcademicPortal.semesterTitle(for: AcademicPortal.currentSemesterID)) · 第 \(currentWeek) 周")
                 Toggle(isOn: $autoTermStart) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("自动计算学期").font(.subheadline.weight(.medium))
-                        Text("按日期自动判断学期；关闭后可指定学期编号和学期开始时间")
+                        Text("按日期自动判断学期；关闭后可切换到下学期/历史学期，或自定义开学时间")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                .onChange(of: autoTermStart) { _, isAuto in
+                    if !isAuto && manualSemesterID <= 0 {
+                        manualSemesterID = AcademicPortal.automaticSemesterID
+                    }
+                }
                 if !autoTermStart {
-                    Stepper("学期编号：\(manualSemesterID)", value: $manualSemesterID,
-                            in: max(1, AcademicPortal.automaticSemesterID - 20)...(AcademicPortal.automaticSemesterID + 20))
-                    DatePicker("学期开始时间", selection: manualTermBinding, displayedComponents: .date)
+                    let displaySemester = manualSemesterID > 0 ? manualSemesterID : AcademicPortal.automaticSemesterID
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(AcademicPortal.semesterTitle(for: displaySemester)).font(.subheadline.weight(.medium))
+                            Text("教务学期编号：\(displaySemester)").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        HStack(spacing: 8) {
+                            Button {
+                                manualSemesterID = max(4, displaySemester - AcademicPortal.semesterStep)
+                            } label: { Image(systemName: "chevron.left") }
+                            .buttonStyle(.bordered)
+                            .accessibilityLabel("上一学期")
+                            Button {
+                                manualSemesterID = AcademicPortal.automaticSemesterID
+                            } label: { Image(systemName: "arrow.counterclockwise") }
+                            .buttonStyle(.bordered)
+                            .accessibilityLabel("恢复当前学期")
+                            Button {
+                                manualSemesterID = displaySemester + AcademicPortal.semesterStep
+                            } label: { Image(systemName: "chevron.right") }
+                            .buttonStyle(.bordered)
+                            .accessibilityLabel("下一学期")
+                        }
+                    }
+                    DatePicker("学期开始时间（可选）", selection: manualTermBinding, displayedComponents: .date)
                         .onChange(of: manualTermStart) { _, value in
                             UserDefaults.standard.set(value, forKey: AppSettingsKey.manualTermStart)
                         }
+                    if manualTermStart > 0 {
+                        Button("重置为自动推算开学日") {
+                            manualTermStart = 0
+                            UserDefaults.standard.set(0.0, forKey: AppSettingsKey.manualTermStart)
+                        }
+                        .font(.footnote)
+                    }
                 }
             }
 

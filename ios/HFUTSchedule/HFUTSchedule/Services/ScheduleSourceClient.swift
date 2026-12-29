@@ -118,12 +118,32 @@ final class ScheduleSourceCoordinator: ObservableObject {
         }
     }
 
-    func activate(_ source: ScheduleSource, store: ScheduleStore, friend: String? = nil) {
+    func cacheKey(for source: ScheduleSource, friend: String? = nil, semesterID: Int = AcademicPortal.currentSemesterID) -> String {
+        if let friend { return "friend:\(friend)" }
+        switch source {
+        case .academic, .uniApp, .academicCompact:
+            return "\(source.cacheKey):\(semesterID)"
+        case .community, .zhiJian:
+            return source.cacheKey
+        }
+    }
+
+    private func cachedCourses(for key: String, legacyKey: String? = nil) -> [Course]? {
+        if let courses = cached[key] { return courses }
+        if let legacyKey, AcademicPortal.currentSemesterID == AcademicPortal.automaticSemesterID,
+           let legacy = cached[legacyKey] {
+            return legacy
+        }
+        return nil
+    }
+
+    func activate(_ source: ScheduleSource, store: ScheduleStore, friend: String? = nil, semesterID: Int = AcademicPortal.currentSemesterID) {
         guard !store.requiresRecovery else { message = store.storageError; return }
-        let key = friend.map { "friend:\($0)" } ?? source.cacheKey
+        let key = cacheKey(for: source, friend: friend, semesterID: semesterID)
+        let legacyKey = friend == nil ? source.cacheKey : nil
         if !restored {
             restored = true
-            if let saved = cached[activeKey] {
+            if let saved = cachedCourses(for: activeKey, legacyKey: legacyKey) {
                 guard store.replace(with: store.courses.filter { $0.source == nil } + saved) else { message = store.storageError; return }
             }
         }
@@ -131,14 +151,31 @@ final class ScheduleSourceCoordinator: ObservableObject {
         generation = UUID(); isLoading = false
         cached[activeKey] = store.courses.filter { $0.source != nil }
         let local = store.courses.filter { $0.source == nil }
-        guard store.replace(with: local + (cached[key] ?? [])) else { message = store.storageError; return }
+        let target = cachedCourses(for: key, legacyKey: legacyKey)
+        guard store.replace(with: local + (target ?? [])) else { message = store.storageError; return }
         activeKey = key; friendID = friend
         UserDefaults.standard.set(source.rawValue, forKey: AppSettingsKey.defaultCourseSource)
         persist()
-        message = cached[key] == nil ? "尚无该来源的离线课表，请刷新获取。" : nil
+        message = target == nil ? "尚无\(AcademicPortal.shortSemesterTitle(for: semesterID))的离线课表，正在准备刷新…" : nil
     }
 
-    func cacheAcademic(_ courses: [Course]) { cached["academic"] = courses; persist() }
+    func cacheAcademic(_ courses: [Course], semesterID: Int = AcademicPortal.currentSemesterID) {
+        let key = cacheKey(for: .academic, semesterID: semesterID)
+        cached[key] = courses
+        activeKey = key
+        persist()
+    }
+
+    func switchSemester(to semesterID: Int?, source: ScheduleSource, store: ScheduleStore) async {
+        AcademicPortal.selectSemester(semesterID)
+        let targetSemester = AcademicPortal.currentSemesterID
+        let targetSource: ScheduleSource = (source == .community || source == .zhiJian) ? .academic : source
+        activate(targetSource, store: store, semesterID: targetSemester)
+        let key = cacheKey(for: targetSource, semesterID: targetSemester)
+        if cachedCourses(for: key, legacyKey: targetSource.cacheKey) == nil {
+            await refresh(targetSource, store: store, semesterID: targetSemester)
+        }
+    }
 
     func reloadAfterBackup(store: ScheduleStore) {
         generation = UUID(); isLoading = false; restored = false
@@ -152,9 +189,11 @@ final class ScheduleSourceCoordinator: ObservableObject {
         activate(source, store: store, friend: source == .community ? friendID : nil)
     }
 
-    func refresh(_ source: ScheduleSource, store: ScheduleStore, weekStarting: Date? = nil) async {
+    func refresh(_ source: ScheduleSource, store: ScheduleStore, weekStarting: Date? = nil, semesterID: Int = AcademicPortal.currentSemesterID) async {
         guard !isLoading || source == .zhiJian else { return }
-        let request = UUID(); generation = request; let requestedKey = activeKey
+        let request = UUID(); generation = request
+        let requestedKey = cacheKey(for: source, friend: source == .community ? friendID : nil, semesterID: semesterID)
+        activeKey = requestedKey
         isLoading = true; message = nil
         defer { if generation == request { isLoading = false } }
         do {
@@ -164,13 +203,13 @@ final class ScheduleSourceCoordinator: ObservableObject {
                 let suffix = friendID.map { "?username=\($0.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")" } ?? ""
                 courses = try ScheduleSourceParser.community(await OfficialCampusAPIClient.shared.communityAuthorizedData(path: "api/business/coursearrangement/listselect" + suffix))
             case .uniApp:
-                courses = try ScheduleSourceParser.uniApp(await OfficialCampusAPIClient.shared.uniAppAuthorizedData(path: "eams-micro-server/api/v1/lesson/student/course-table/\(AcademicPortal.currentSemesterID)"))
+                courses = try ScheduleSourceParser.uniApp(await OfficialCampusAPIClient.shared.uniAppAuthorizedData(path: "eams-micro-server/api/v1/lesson/student/course-table/\(semesterID)"))
             case .academic:
                 let mode = AcademicConnectionMode(rawValue: UserDefaults.standard.string(forKey: "academicConnectionMode") ?? "direct") ?? .direct
-                courses = try await AcademicClient(mode: mode, cookies: CampusSessionStore.shared.allCookies).fetchSchedule(semesterID: AcademicPortal.currentSemesterID).courses()
+                courses = try await AcademicClient(mode: mode, cookies: CampusSessionStore.shared.allCookies).fetchSchedule(semesterID: semesterID).courses()
             case .academicCompact:
                 let mode = AcademicConnectionMode(rawValue: UserDefaults.standard.string(forKey: "academicConnectionMode") ?? "direct") ?? .direct
-                courses = try await AcademicClient(mode: mode, cookies: CampusSessionStore.shared.allCookies).lessonScheduleCourses(semesterID: AcademicPortal.currentSemesterID)
+                courses = try await AcademicClient(mode: mode, cookies: CampusSessionStore.shared.allCookies).lessonScheduleCourses(semesterID: semesterID)
             case .zhiJian:
                 let monday = weekStarting ?? ScheduleCalendar.calendar.dateInterval(of: .weekOfYear, for: Date())!.start
                 let studentID = AcademicStudentStore().info?.studentID ?? ""

@@ -288,4 +288,37 @@ private final class HuiXinFixtureProtocol: URLProtocol {
         XCTAssertEqual(store.events.count, 2)
         XCTAssertEqual(Set(store.events.compactMap(\.groupID)).count, 1)
     }
+
+    func testSemesterTitleFormattingAndNextSemesterVisibility() {
+        XCTAssertEqual(AcademicPortal.semesterTitle(for: 354), "2026~2027学年上学期")
+        XCTAssertEqual(AcademicPortal.semesterTitle(for: 374), "2026~2027学年下学期")
+        XCTAssertEqual(AcademicPortal.shortSemesterTitle(for: 374), "26~27下")
+        XCTAssertEqual(AcademicPortal.nextSemesterID - AcademicPortal.automaticSemesterID, 20)
+
+        // 模拟用户曾设置过本学期(2026-09-07)的手动开学日，随后切到下学期(2027-03-01开学)课表
+        let defaults = UserDefaults.standard
+        let oldAuto = defaults.object(forKey: AppSettingsKey.autoTermStart)
+        let oldManualStart = defaults.object(forKey: AppSettingsKey.manualTermStart)
+        let oldManualSemester = defaults.object(forKey: AppSettingsKey.manualSemesterID)
+        defer {
+            if let oldAuto { defaults.set(oldAuto, forKey: AppSettingsKey.autoTermStart) } else { defaults.removeObject(forKey: AppSettingsKey.autoTermStart) }
+            if let oldManualStart { defaults.set(oldManualStart, forKey: AppSettingsKey.manualTermStart) } else { defaults.removeObject(forKey: AppSettingsKey.manualTermStart) }
+            if let oldManualSemester { defaults.set(oldManualSemester, forKey: AppSettingsKey.manualSemesterID) } else { defaults.removeObject(forKey: AppSettingsKey.manualSemesterID) }
+        }
+
+        defaults.set(false, forKey: AppSettingsKey.autoTermStart)
+        defaults.set(374, forKey: AppSettingsKey.manualSemesterID)
+        let staleTermStart = ScheduleCalendar.isoDate("2026-09-07")!
+        defaults.set(staleTermStart.timeIntervalSince1970, forKey: AppSettingsKey.manualTermStart)
+
+        let nextTermCourse = Course(
+            name: "数据结构", teacher: "示例教师", location: "翠三教201",
+            weekday: 1, startTime: "08:00", endTime: "09:40", colorIndex: 0,
+            weekIndices: [1, 2], dates: ["2027-03-01", "2027-03-08"], source: "academic"
+        )
+        let derived = ScheduleCalendar.termStart(from: [nextTermCourse])
+        XCTAssertEqual(derived.map(HolidayCalendarStore.key), "2027-03-01")
+        let week1 = ScheduleCalendar.courses([nextTermCourse], in: 1)
+        XCTAssertEqual(week1.map(\.name), ["数据结构"])
+    }
 }

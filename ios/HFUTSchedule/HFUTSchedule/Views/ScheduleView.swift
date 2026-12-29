@@ -21,6 +21,12 @@ struct ScheduleView: View {
     @AppStorage("scheduleShowsWeekend") private var showsWeekend = false
     @AppStorage(AppSettingsKey.autoTermStart) private var autoTermStart = true
     @AppStorage(AppSettingsKey.manualTermStart) private var manualTermStart = 0.0
+    @AppStorage(AppSettingsKey.manualSemesterID) private var manualSemesterID = 0
+
+    private var activeSemesterID: Int {
+        if !autoTermStart, manualSemesterID > 0 { return manualSemesterID }
+        return AcademicPortal.automaticSemesterID
+    }
 
     private var termStart: Date? {
         ScheduleCalendar.termStart(from: scheduleStore.courses)
@@ -108,6 +114,26 @@ struct ScheduleView: View {
                     showingAcademicSync = true
                 }
                 Menu("课表操作", systemImage: "ellipsis.circle") {
+                    Menu("切换学期（\(AcademicPortal.shortSemesterTitle(for: activeSemesterID))）", systemImage: "calendar.badge.clock") {
+                        Button {
+                            Task { await sources.switchSemester(to: nil, source: ScheduleSource(rawValue: sourceID) ?? .academic, store: scheduleStore) }
+                        } label: {
+                            Label("当前学期 · \(AcademicPortal.semesterTitle(for: AcademicPortal.automaticSemesterID))",
+                                  systemImage: autoTermStart ? "checkmark" : "calendar")
+                        }
+                        Button {
+                            Task { await sources.switchSemester(to: AcademicPortal.nextSemesterID, source: ScheduleSource(rawValue: sourceID) ?? .academic, store: scheduleStore) }
+                        } label: {
+                            Label("下个学期 · \(AcademicPortal.semesterTitle(for: AcademicPortal.nextSemesterID))",
+                                  systemImage: (!autoTermStart && activeSemesterID == AcademicPortal.nextSemesterID) ? "checkmark" : "arrow.right.circle")
+                        }
+                        Button {
+                            Task { await sources.switchSemester(to: AcademicPortal.previousSemesterID, source: ScheduleSource(rawValue: sourceID) ?? .academic, store: scheduleStore) }
+                        } label: {
+                            Label("上个学期 · \(AcademicPortal.semesterTitle(for: AcademicPortal.previousSemesterID))",
+                                  systemImage: (!autoTermStart && activeSemesterID == AcademicPortal.previousSemesterID) ? "checkmark" : "arrow.left.circle")
+                        }
+                    }
                     Button("课表来源与好友", systemImage: "person.2") { showingSources = true }
                     Button("刷新当前来源", systemImage: "arrow.clockwise") {
                         Task { await sources.refresh(ScheduleSource(rawValue: sourceID) ?? .academic, store: scheduleStore) }
@@ -137,8 +163,29 @@ struct ScheduleView: View {
         .sheet(isPresented: $showingSources) { AppNavigationStack { ScheduleSourcesView() } }
         .sheet(isPresented: $showingCalendar) { AppNavigationStack { CalendarIntegrationView() } }
         .safeAreaInset(edge: .top) {
-            if sources.isLoading { ProgressView("正在更新课表…").font(.caption).padding(6) }
-            else if let message = sources.message { Text(message).font(.caption).foregroundStyle(.secondary).padding(6) }
+            VStack(spacing: 4) {
+                if !autoTermStart {
+                    HStack(spacing: 8) {
+                        Label("正在查看 \(AcademicPortal.semesterTitle(for: activeSemesterID))", systemImage: "calendar.badge.clock")
+                            .font(.caption.weight(.medium))
+                            .lineLimit(1)
+                        Spacer()
+                        Button("同步") { showingAcademicSync = true }
+                            .font(.caption.weight(.semibold))
+                        Button("回本学期") {
+                            Task { await sources.switchSemester(to: nil, source: ScheduleSource(rawValue: sourceID) ?? .academic, store: scheduleStore) }
+                        }
+                        .font(.caption.weight(.semibold))
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .padding(.horizontal, 10)
+                    .padding(.top, 2)
+                }
+                if sources.isLoading { ProgressView("正在更新课表…").font(.caption).padding(6) }
+                else if let message = sources.message { Text(message).font(.caption).foregroundStyle(.secondary).padding(6) }
+            }
         }
         .sheet(isPresented: $showingWeekPicker) {
             WeekPickerSheet(selectedWeek: $selectedWeek, maximumWeek: maximumWeek,
@@ -162,6 +209,7 @@ struct ScheduleView: View {
         .onAppear { chooseInitialWeekIfNeeded() }
         .onChange(of: autoTermStart) { _, _ in chooseInitialWeekIfNeeded(force: true) }
         .onChange(of: manualTermStart) { _, _ in chooseInitialWeekIfNeeded(force: true) }
+        .onChange(of: manualSemesterID) { _, _ in chooseInitialWeekIfNeeded(force: true) }
         .onChange(of: selectedWeek) { _, _ in
             revealWeekendIfNeeded()
             if sourceID == "zhijian" {
@@ -180,7 +228,8 @@ struct ScheduleView: View {
         guard let monday = ScheduleCalendar.startDate(of: selectedWeek, termStart: termStart),
               let day = ScheduleCalendar.calendar.date(byAdding: .day, value: weekday - 1, to: monday),
               let start = ScheduleCalendar.calendar.date(byAdding: .minute, value: Int(hour * 60), to: day) else { return }
-        editingEvent = CustomEvent(title: "", start: start, end: start.addingTimeInterval(3600))
+        // 对齐上游 73690be1：课程表新建日程默认持续 45 分钟（一节课时长）。
+        editingEvent = CustomEvent(title: "", start: start, end: start.addingTimeInterval(45 * 60))
     }
 
     private var selectedCourseBinding: Binding<Bool> {

@@ -10,7 +10,16 @@ struct AcademicScheduleSyncView: View {
     @State private var status = "请在校方页面完成统一身份认证"
     @State private var isSyncing = false
     @State private var resultMessage: String?
+    @State private var targetSemesterID = AcademicPortal.currentSemesterID
     @AppStorage("academicConnectionMode") private var connectionMode = AcademicConnectionMode.direct.rawValue
+
+    private var semesterOptions: [(title: String, id: Int)] {
+        [
+            ("上学期", AcademicPortal.previousSemesterID),
+            ("本学期", AcademicPortal.automaticSemesterID),
+            ("下学期", AcademicPortal.nextSemesterID)
+        ]
+    }
 
     private var selectedMode: AcademicConnectionMode {
         AcademicConnectionMode(rawValue: connectionMode) ?? .direct
@@ -21,12 +30,12 @@ struct AcademicScheduleSyncView: View {
             ZStack(alignment: .bottom) {
                 AcademicWebView(
                     syncTrigger: syncTrigger,
-                    semesterID: AcademicPortal.currentSemesterID,
+                    semesterID: targetSemesterID,
                     connectionMode: selectedMode,
                     onPageReady: {
                         guard !pageReady else { return }
                         pageReady = true
-                        status = "登录完成，正在自动同步课表…"
+                        status = "登录完成，正在自动同步\(AcademicPortal.shortSemesterTitle(for: targetSemesterID))课表…"
                         isSyncing = true
                         syncTrigger += 1
                     },
@@ -36,6 +45,12 @@ struct AcademicScheduleSyncView: View {
                 .ignoresSafeArea(edges: .bottom)
 
                 VStack(spacing: 10) {
+                    Picker("同步学期", selection: $targetSemesterID) {
+                        ForEach(semesterOptions, id: \.id) { item in
+                            Text("\(item.title) (\(AcademicPortal.shortSemesterTitle(for: item.id)))").tag(item.id)
+                        }
+                    }
+                    .pickerStyle(.segmented)
                     Picker("访问方式", selection: $connectionMode) {
                         ForEach(AcademicConnectionMode.allCases) { mode in
                             Text(mode.title).tag(mode.rawValue)
@@ -46,9 +61,9 @@ struct AcademicScheduleSyncView: View {
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
-                    Button(isSyncing ? "正在同步…" : "同步课表", systemImage: "arrow.triangle.2.circlepath") {
+                    Button(isSyncing ? "正在同步…" : "同步\(AcademicPortal.shortSemesterTitle(for: targetSemesterID))课表", systemImage: "arrow.triangle.2.circlepath") {
                         isSyncing = true
-                        status = "正在读取本学期教务课表…"
+                        status = "正在读取\(AcademicPortal.semesterTitle(for: targetSemesterID))教务课表…"
                         syncTrigger += 1
                     }
                     .buttonStyle(.borderedProminent)
@@ -84,14 +99,16 @@ struct AcademicScheduleSyncView: View {
         switch result {
         case .success(let payload):
             let courses = payload.courses()
+            AcademicPortal.selectSemester(targetSemesterID == AcademicPortal.automaticSemesterID ? nil : targetSemesterID)
             guard scheduleStore.replaceAcademicCourses(with: courses) else {
                 status = "保存失败"
                 resultMessage = scheduleStore.storageError ?? "课表未保存，请重试。"
                 return
             }
+            ScheduleSourceCoordinator.shared.cacheAcademic(courses, semesterID: targetSemesterID)
             Task { try? await notificationManager.reschedule(for: scheduleStore.courses) }
             status = "同步完成"
-            resultMessage = "已同步 \(courses.count) 个课程时段，保留了手动添加的课程。"
+            resultMessage = "已同步\(AcademicPortal.semesterTitle(for: targetSemesterID))共 \(courses.count) 个课程时段，保留了手动添加的课程。"
         case .failure(let error):
             status = "同步失败，请确认已登录教务系统"
             resultMessage = error.localizedDescription

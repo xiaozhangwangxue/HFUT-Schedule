@@ -10,13 +10,23 @@ enum ScheduleCalendar {
     }()
 
     static func termStart(from courses: [Course]) -> Date? {
-        if let manual = manualTermStart(defaults: .standard) { return manual }
         let derived = derivedTermStart(from: courses)
+        if let manual = manualTermStart(defaults: .standard) {
+            // 切换学期（如查看下学期）时，若之前遗留的手动开学日与当前课表实际日期相差超过 4 周，
+            // 优先采用当前课表推导的开学日，避免下学期全部课程被旧日期过滤掉。
+            if let derived, abs(derived.timeIntervalSince(manual)) > 28 * 86_400 {
+                return derived
+            }
+            return manual
+        }
         let cloud = cloudTermStart()
         // 云端学期开始日更权威，但只在和课程数据一致（相差不超过 4 周）时采用，
-        // 避免云端配置还没更新时把日期算错。
+        // 避免云端配置还没更新或查看其他学期时把日期算错。
         if let derived, let cloud {
             return abs(derived.timeIntervalSince(cloud)) <= 28 * 86_400 ? cloud : derived
+        }
+        if !AcademicPortal.isUsingAutomaticSemester {
+            return derived ?? cloud
         }
         return cloud ?? derived
     }

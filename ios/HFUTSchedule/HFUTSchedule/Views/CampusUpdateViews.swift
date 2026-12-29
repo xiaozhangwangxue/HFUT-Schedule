@@ -89,6 +89,7 @@ struct BusScheduleView: View {
     @State private var selectedDate = Date()
     @State private var now = Date()
     @State private var holidayDay: HolidayDay?
+    @State private var draftEvent: CustomEvent?
 
     private var selection: CampusBusSelection {
         CampusBusService.select(routes, mode: mode, date: selectedDate, now: now,
@@ -174,6 +175,13 @@ struct BusScheduleView: View {
                         Text("\(route.from) → \(route.to)").font(.headline)
                         Spacer()
                         Text("\(route.count) 辆").font(.subheadline).foregroundStyle(.secondary)
+                        Button {
+                            draftEvent = makeEvent(for: route)
+                        } label: {
+                            Image(systemName: "calendar.badge.plus")
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("添加校车到日程")
                     }
                     Text("\(route.time) · \(route.week) · \(route.place)")
                         .font(.caption)
@@ -184,6 +192,9 @@ struct BusScheduleView: View {
                 }
                 .padding(.vertical, 4)
             }
+        }
+        .sheet(item: $draftEvent) { event in
+            CustomEventEditor(event: event)
         }
         .navigationTitle("校车")
         .toolbar {
@@ -226,6 +237,25 @@ struct BusScheduleView: View {
             if phase == .active { now = Date() }
         }
         .refreshable { await load() }
+    }
+
+    private func makeEvent(for route: CampusBusRoute) -> CustomEvent {
+        let baseDay = mode == .upcoming ? selectedDate : now
+        let calendar = Calendar.current
+        var components = calendar.dateComponents([.year, .month, .day], from: baseDay)
+        let parts = route.time.split(separator: ":").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+        components.hour = parts.first ?? 8
+        components.minute = parts.count > 1 ? parts[1] : 0
+        let start = calendar.date(from: components) ?? baseDay
+        let stops = route.points.count > 1 ? "经停：" + route.points.joined(separator: " → ") : route.week
+        return CustomEvent(
+            title: "校车 \(route.from)→\(route.to)",
+            detail: "\(route.week) · \(route.count) 辆\n\(stops)",
+            location: route.place,
+            start: start,
+            end: start.addingTimeInterval(45 * 60),
+            kind: .event
+        )
     }
 
     @MainActor

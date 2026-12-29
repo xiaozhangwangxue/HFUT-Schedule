@@ -35,17 +35,65 @@ enum AcademicPortal {
         URL(string: path, relativeTo: academicRoot(for: mode))!.absoluteURL
     }
 
+    static let semesterStep = 20
+
     static var currentSemesterID: Int {
         if UserDefaults.standard.object(forKey: AppSettingsKey.autoTermStart) != nil,
            !UserDefaults.standard.bool(forKey: AppSettingsKey.autoTermStart) {
-            let manual = UserDefaults.standard.integer(forKey: "appManualSemesterID")
+            let manual = UserDefaults.standard.integer(forKey: AppSettingsKey.manualSemesterID)
             if manual > 0 { return manual }
         }
         return automaticSemesterID
     }
 
+    static var isUsingAutomaticSemester: Bool {
+        if UserDefaults.standard.object(forKey: AppSettingsKey.autoTermStart) == nil { return true }
+        return UserDefaults.standard.bool(forKey: AppSettingsKey.autoTermStart)
+    }
+
+    static var previousSemesterID: Int { max(4, automaticSemesterID - semesterStep) }
+    static var nextSemesterID: Int { automaticSemesterID + semesterStep }
+
+    /// 切换目标学期：传入 nil 恢复自动计算当前学期；传入具体编号则切换到指定学期。
+    static func selectSemester(_ semesterID: Int?, defaults: UserDefaults = .standard) {
+        if let semesterID, semesterID > 0 {
+            defaults.set(false, forKey: AppSettingsKey.autoTermStart)
+            defaults.set(semesterID, forKey: AppSettingsKey.manualSemesterID)
+        } else {
+            defaults.set(true, forKey: AppSettingsKey.autoTermStart)
+            defaults.set(automaticSemesterID, forKey: AppSettingsKey.manualSemesterID)
+        }
+    }
+
+    /// 将教务学期编号格式化为可读名称（对齐原版 SemesterParser，如 354 → 2026~2027学年上学期）。
+    static func semesterTitle(for semesterID: Int) -> String {
+        guard semesterID >= 4 else { return "学期 \(semesterID)" }
+        let codes = (semesterID - 4) / 10
+        let startYear = 2018 + (codes - 3) / 4
+        switch codes % 4 {
+        case 3: return "\(startYear)~\(startYear + 1)学年上学期"
+        case 1: return "\(startYear)~\(startYear + 1)学年下学期"
+        default: return "学期 \(semesterID)"
+        }
+    }
+
+    static func shortSemesterTitle(for semesterID: Int) -> String {
+        guard semesterID >= 4 else { return "学期 \(semesterID)" }
+        let codes = (semesterID - 4) / 10
+        let startYear = (2018 + (codes - 3) / 4) % 100
+        switch codes % 4 {
+        case 3: return "\(startYear)~\(startYear + 1)上"
+        case 1: return "\(startYear)~\(startYear + 1)下"
+        default: return "学期\(semesterID)"
+        }
+    }
+
     static var automaticSemesterID: Int {
-        let components = Calendar.current.dateComponents([.year, .month], from: Date())
+        automaticSemesterID(for: Date())
+    }
+
+    static func automaticSemesterID(for date: Date, calendar: Calendar = .current) -> Int {
+        let components = calendar.dateComponents([.year, .month], from: date)
         let year = components.year ?? 2026
         let month = components.month ?? 9
         let startYear = month <= 7 ? year - 1 : year
